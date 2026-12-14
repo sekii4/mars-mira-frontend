@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, useCallback, type Ref } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Checkpoint, RoutePoint, Stage } from '@/api/route';
@@ -7,6 +7,15 @@ import type { CheckpointVisit } from '@/api/checkpoint';
 import type { LatLng } from '@/hooks/useGeolocation';
 import { Button } from '@/components/ui/button';
 import { Layers, RotateCcw } from 'lucide-react';
+import { LAYER_LABEL, NEXT_LAYER, TILE_LAYERS, type MapLayer } from './mapLayers';
+
+/** Metode koje roditelj može pozvati (npr. dugmad u prikazu preko cijelog ekrana). */
+export interface RouteMapHandle {
+  /** Centrira mapu na vlastitu lokaciju; vraća false ako lokacija još nije poznata. */
+  locate: () => boolean;
+  fitRoute: () => void;
+  focus: (lat: number, long: number, zoom?: number) => void;
+}
 
 interface RouteMapProps {
   stages?: Stage[];
@@ -20,7 +29,18 @@ interface RouteMapProps {
   ownLocation?: LatLng | null;
   groupLocations?: GroupMemberLocation[];
   visits?: CheckpointVisit[];
+  /** 'fullscreen': bez okvira, legende i vlastitih kontrola (koristi ih roditelj preko ref-a). */
+  variant?: 'card' | 'fullscreen';
+  /** Ako je zadan, sloj karte kontroliše roditelj. */
+  layer?: MapLayer;
+  /** Mapa prati vlastitu lokaciju dok korisnik ne pomjeri mapu rukom. */
+  followOwnLocation?: boolean;
+  onUserPan?: () => void;
+  ref?: Ref<RouteMapHandle>;
 }
+
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string);
 
 const STAGE_COLORS: Record<number, string> = {
   1: '#10B981', // Emerald 500 (Dan 1)
@@ -39,7 +59,13 @@ export const RouteMap = ({
   ownLocation = null,
   groupLocations = [],
   visits = [],
+  variant = 'card',
+  layer,
+  followOwnLocation = false,
+  onUserPan,
+  ref,
 }: RouteMapProps) => {
+  const isFullscreen = variant === 'fullscreen';
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const polylinesLayerRef = useRef<L.LayerGroup | null>(null);
@@ -48,8 +74,15 @@ export const RouteMap = ({
   const liveLayerRef = useRef<L.LayerGroup | null>(null);
   const baseTileLayerRef = useRef<L.TileLayer | null>(null);
 
-  const [mapType, setMapType] = useState<'osm' | 'topo'>('osm');
+  const [internalLayer, setInternalLayer] = useState<MapLayer>('osm');
+  const mapType = layer ?? internalLayer;
   const hasInitialFitRef = useRef(false);
+  const hasZoomedToOwnRef = useRef(false);
+  const onUserPanRef = useRef(onUserPan);
+  const isFullscreenRef = useRef(isFullscreen);
+  useEffect(() => {
+    onUserPanRef.current = onUserPan;
+  });
 
   // Helper to create branded DivIcon for each checkpoint type
   const createMarkerIcon = (cp: Checkpoint, isSelected: boolean, isVisited = false) => {
@@ -113,23 +146,22 @@ export const RouteMap = ({
       preferCanvas: true,
     });
 
-    L.control.zoom({ position: 'bottomright' }).addTo(map);
+    // Na cijelom ekranu (mobitel) zumira se prstima, dugmad za zoom samo smetaju.
+    if (!isFullscreenRef.current) {
+      L.control.zoom({ position: 'bottomright' }).addTo(map);
+    }
 
-    const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      maxNativeZoom: 19,
-      subdomains: ['a', 'b', 'c'],
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map);
-
-    baseTileLayerRef.current = tileLayer;
+    // Korisnik je sam pomjerio mapu: prestani pratiti lokaciju.
+    map.on('dragstart', () => onUserPanRef.current?.());
 
     polylinesLayerRef.current = L.layerGroup().addTo(map);
     markersLayerRef.current = L.layerGroup().addTo(map);
     liveLayerRef.current = L.layerGroup().addTo(map);
 
     mapInstanceRef.current = map;
+    // Nova instanca mape (i u StrictMode-u, gdje se mapa pravi dvaput) mora ponovo dobiti početni prikaz.
+    hasInitialFitRef.current = false;
+    hasZoomedToOwnRef.current = false;
 
     // Invalidate size on container resize to guarantee zero gray blocks
     const resizeObserver = new ResizeObserver(() => {
@@ -150,17 +182,15 @@ export const RouteMap = ({
     };
   }, []);
 
-  // 2. Handle Map Type switch (OSM vs Topo) with safe maxNativeZoom
+  // 2. Sloj karte: pločica se pravi iznova jer slojevi imaju različite atribucije i poddomene.
   useEffect(() => {
-    if (!mapInstanceRef.current || !baseTileLayerRef.current) return;
-
-    if (mapType === 'topo') {
-      baseTileLayerRef.current.setUrl('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png');
-      baseTileLayerRef.current.options.maxNativeZoom = 17; // Prevents missing gray tiles above zoom 17
-    } else {
-      baseTileLayerRef.current.setUrl('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png');
-      baseTileLayerRef.current.options.maxNativeZoom = 19;
-    }
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    baseTileLayerRef.current?.remove();
+    const { url, options } = TILE_LAYERS[mapType];
+    const tileLayer = L.tileLayer(url, options).addTo(map);
+    tileLayer.bringToBack();
+    baseTileLayerRef.current = tileLayer;
   }, [mapType]);
 
   // 3. Render Route Polylines and Checkpoint Markers
@@ -260,9 +290,11 @@ export const RouteMap = ({
       bounds.extend([cp.lat, cp.long]);
     });
 
-    // Fit bounds ONLY ON INITIAL LOAD of points
+    // Fit bounds ONLY ON INITIAL LOAD of points.
+    // Na cijelom ekranu bez animacije: kad animacija završi, Leaflet vrati njen zum
+    // i poništi zum na vlastitu lokaciju koji dođe u međuvremenu.
     if (!hasInitialFitRef.current && bounds.isValid()) {
-      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 14 });
+      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 14, animate: !isFullscreenRef.current });
       hasInitialFitRef.current = true;
     }
   }, [points, checkpoints, selectedStageDay, selectedCheckpointId, visits, onSelectCheckpoint]);
@@ -270,7 +302,8 @@ export const RouteMap = ({
   // 4. Viewport adjustment when user explicitly switches Stage Filter
   useEffect(() => {
     const map = mapInstanceRef.current;
-    if (!map || !hasInitialFitRef.current) return;
+    // Na cijelom ekranu nema filtera etapa; ovo bi samo poništilo zum na vlastitu lokaciju.
+    if (!map || !hasInitialFitRef.current || isFullscreenRef.current) return;
 
     const bounds = L.latLngBounds([]);
     points.forEach((pt) => {
@@ -325,15 +358,19 @@ export const RouteMap = ({
 
     groupLocations.forEach((member) => {
       const initials = `${member.first_name?.[0] ?? ''}${member.last_name?.[0] ?? ''}`.toUpperCase();
+      const firstName = escapeHtml(member.first_name ?? '');
       const memberIcon = L.divIcon({
         className: 'custom-leaflet-marker',
         html: `
-          <div class="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-white bg-indigo-600 border-2 border-white shadow-md">
-            ${initials}
+          <div class="relative flex flex-col items-center" style="transform: translateY(-14px);">
+            <span class="mb-1 rounded-md bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-800 shadow-sm whitespace-nowrap">${firstName}</span>
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold text-white bg-emerald-900/90 border-2 border-emerald-300 shadow-md">
+              ${escapeHtml(initials)}
+            </div>
           </div>
         `,
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
       });
 
       const recordedAt = new Date(member.recorded_at).toLocaleTimeString('bs-BA', {
@@ -346,11 +383,25 @@ export const RouteMap = ({
         zIndexOffset: 1500,
       })
         .bindPopup(
-          `<div style="font-size:12px;"><strong>${member.first_name} ${member.last_name}</strong><br/>Ažurirano: ${recordedAt}</div>`
+          `<div style="font-size:12px;"><strong>${escapeHtml(`${member.first_name} ${member.last_name}`)}</strong><br/>Ažurirano: ${recordedAt}</div>`
         )
         .addTo(liveLayerRef.current!);
     });
   }, [ownLocation, groupLocations]);
+
+  // 7. Praćenje vlastite lokacije (prikaz preko cijelog ekrana)
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !followOwnLocation || !ownLocation) return;
+    const latLng: [number, number] = [ownLocation.latitude, ownLocation.longitude];
+    if (!hasZoomedToOwnRef.current) {
+      // Bez animacije: Leaflet ignoriše novi zum dok traje neka druga animacija (npr. fitBounds).
+      map.setView(latLng, Math.max(map.getZoom(), 15), { animate: false });
+      hasZoomedToOwnRef.current = true;
+    } else {
+      map.panTo(latLng, { animate: true });
+    }
+  }, [followOwnLocation, ownLocation]);
 
   const handleResetView = useCallback(() => {
     if (!mapInstanceRef.current) return;
@@ -365,23 +416,41 @@ export const RouteMap = ({
     }
   }, [points, selectedStageDay]);
 
+  useImperativeHandle(ref, () => ({
+    locate: () => {
+      const map = mapInstanceRef.current;
+      if (!map || !ownLocation) return false;
+      map.flyTo([ownLocation.latitude, ownLocation.longitude], Math.max(map.getZoom(), 16), { duration: 0.6 });
+      return true;
+    },
+    fitRoute: () => handleResetView(),
+    focus: (lat, long, zoom = 16) => {
+      mapInstanceRef.current?.flyTo([lat, long], zoom, { duration: 0.6 });
+    },
+  }));
+
   return (
-    <div className={`relative ${className} overflow-hidden rounded-3xl border border-border/80 shadow-md bg-muted/20`}>
+    <div
+      className={`map-dark-ui isolate relative ${className} overflow-hidden bg-neutral-950 ${
+        isFullscreen ? 'route-map-fullscreen' : 'rounded-3xl border border-neutral-800 shadow-md'
+      }`}
+    >
       {/* Map DOM Container */}
       <div ref={mapContainerRef} className="h-full w-full z-0" />
 
+      {!isFullscreen && (<>
       {/* Floating Map Controls */}
       <div className="absolute top-4 right-4 z-[1000] flex flex-col gap-2">
         <Button
           type="button"
           size="sm"
           variant="outline"
-          onClick={() => setMapType((prev) => (prev === 'osm' ? 'topo' : 'osm'))}
-          className="rounded-full bg-white/95 backdrop-blur-md shadow-md hover:bg-white text-slate-800 text-xs font-semibold gap-1.5 h-9 px-3 border-border cursor-pointer"
+          onClick={() => setInternalLayer((prev) => NEXT_LAYER[prev])}
+          className="rounded-full border-white/15 bg-neutral-900/80 backdrop-blur-md shadow-lg hover:bg-neutral-800/90 text-white hover:text-white text-xs font-semibold gap-1.5 h-9 px-3 cursor-pointer"
           title="Promijeni sloj karte"
         >
-          <Layers className="h-3.5 w-3.5 text-emerald-600" />
-          <span>{mapType === 'osm' ? 'Teren (Topo)' : 'Standardna'}</span>
+          <Layers className="h-3.5 w-3.5 text-emerald-400" />
+          <span>{LAYER_LABEL[NEXT_LAYER[mapType]]}</span>
         </Button>
 
         <Button
@@ -389,17 +458,17 @@ export const RouteMap = ({
           size="sm"
           variant="outline"
           onClick={handleResetView}
-          className="rounded-full bg-white/95 backdrop-blur-md shadow-md hover:bg-white text-slate-800 text-xs font-semibold gap-1.5 h-9 px-3 border-border cursor-pointer"
+          className="rounded-full border-white/15 bg-neutral-900/80 backdrop-blur-md shadow-lg hover:bg-neutral-800/90 text-white hover:text-white text-xs font-semibold gap-1.5 h-9 px-3 cursor-pointer"
           title="Centriraj rutu"
         >
-          <RotateCcw className="h-3.5 w-3.5 text-emerald-600" />
+          <RotateCcw className="h-3.5 w-3.5 text-emerald-400" />
           <span>Centriraj</span>
         </Button>
       </div>
 
       {/* Map Legend */}
-      <div className="absolute bottom-4 left-4 z-[1000] bg-white/95 backdrop-blur-md rounded-2xl border border-border/70 p-3 shadow-lg hidden sm:flex flex-col gap-2 text-xs">
-        <div className="font-bold text-slate-900 text-[11px] uppercase tracking-wider">Legenda rute</div>
+      <div className="absolute bottom-4 left-4 z-[1000] bg-neutral-900/80 backdrop-blur-md rounded-2xl border border-white/10 p-3 shadow-xl hidden sm:flex flex-col gap-2 text-xs text-white">
+        <div className="font-bold text-white/90 text-[11px] uppercase tracking-wider">Legenda rute</div>
         <div className="flex items-center gap-3">
           {stages.length > 0 ? (
             stages.map((st) => (
@@ -408,7 +477,7 @@ export const RouteMap = ({
                   className="w-3 h-1.5 rounded-full"
                   style={{ backgroundColor: STAGE_COLORS[st.stage_day] || '#10B981' }}
                 />
-                <span className="text-slate-600 font-medium">
+                <span className="text-white/75 font-medium">
                   {st.stage_day}. dan (~{Math.round(st.distance)} km)
                 </span>
               </div>
@@ -417,20 +486,21 @@ export const RouteMap = ({
             <>
               <div className="flex items-center gap-1.5">
                 <span className="w-3 h-1 rounded-full bg-emerald-500" />
-                <span className="text-slate-600">1. dan (~35 km)</span>
+                <span className="text-white/75">1. dan (~35 km)</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-3 h-1 rounded-full bg-teal-600" />
-                <span className="text-slate-600">2. dan (~35 km)</span>
+                <span className="text-white/75">2. dan (~35 km)</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-3 h-1 rounded-full bg-emerald-800" />
-                <span className="text-slate-600">3. dan (~30 km)</span>
+                <span className="text-white/75">3. dan (~30 km)</span>
               </div>
             </>
           )}
         </div>
       </div>
+      </>)}
     </div>
   );
 };

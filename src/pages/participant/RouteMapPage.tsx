@@ -8,8 +8,12 @@ import {
   type CheckpointVisit,
   type ProgressSummary,
 } from '@/api/checkpoint';
-import type { MarchStatus } from '@/api/participation';
-import type { LatLng } from '@/hooks/useGeolocation';
+import { finishMarch, type MarchStatus } from '@/api/participation';
+import { getApiErrorMessage } from '@/api/errors';
+import type { GeoFix } from '@/hooks/useGeolocation';
+import { useTrackDistance } from '@/hooks/useTrackDistance';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { MarchLiveView } from '@/components/MarchLiveView';
 import { RouteMap } from '@/components/map/RouteMap';
 import { StartFinishButton } from '@/components/StartFinishButton';
 import { Card } from '@/components/ui/card';
@@ -55,7 +59,12 @@ export const RouteMapPage = () => {
   const [selectedCheckpointId, setSelectedCheckpointId] = useState<number | null>(null);
 
   const [marchStatus, setMarchStatus] = useState<MarchStatus>('registered');
-  const [ownLocation, setOwnLocation] = useState<LatLng | null>(null);
+  const [ownLocation, setOwnLocation] = useState<GeoFix | null>(null);
+  const [gpsError, setGpsError] = useState<string | null>(null);
+  // Remount StartFinishButton-a nakon završetka iz prikaza preko cijelog ekrana, da ponovo učita status.
+  const [statusKey, setStatusKey] = useState(0);
+  const [isLiveMinimized, setIsLiveMinimized] = useState(false);
+  const isMobile = useMediaQuery('(max-width: 767px)');
   const [groupLocations, setGroupLocations] = useState<GroupMemberLocation[]>([]);
 
   const [visits, setVisits] = useState<CheckpointVisit[]>([]);
@@ -63,7 +72,7 @@ export const RouteMapPage = () => {
   const [isCheckingIn, setIsCheckingIn] = useState<number | null>(null);
   const [checkInNotice, setCheckInNotice] = useState<string | null>(null);
 
-  const loadProgressAndVisits = async () => {
+  const loadProgressAndVisits = useCallback(async () => {
     try {
       const [visitsData, progressData] = await Promise.all([
         getCheckpointVisits(),
@@ -74,7 +83,7 @@ export const RouteMapPage = () => {
     } catch (err: unknown) {
       console.warn('Greška pri dohvatu posjeta ili napretka:', err);
     }
-  };
+  }, []);
 
   useEffect(() => {
     const fetchRouteData = async () => {
@@ -95,16 +104,19 @@ export const RouteMapPage = () => {
     };
 
     fetchRouteData();
-  }, []);
+  }, [loadProgressAndVisits]);
 
-  // Status se mijenja iz StartFinishButton-a; kad marš više nije aktivan, očisti prikaz grupe
-  const handleStatusChange = (status: MarchStatus) => {
+  // Status se mijenja iz StartFinishButton-a; kad marš više nije aktivan, očisti prikaz grupe.
+  // Mora biti stabilna referenca: StartFinishButton je poziva iz efekta, a nova funkcija
+  // na svakom renderu (uz novi [] u setGroupLocations) pravila je beskonačnu petlju
+  // koja je blokirala navigaciju sa ove stranice.
+  const handleStatusChange = useCallback((status: MarchStatus) => {
     setMarchStatus(status);
     loadProgressAndVisits();
     if (status !== 'active') {
-      setGroupLocations([]);
+      setGroupLocations((prev) => (prev.length === 0 ? prev : []));
     }
-  };
+  }, [loadProgressAndVisits]);
 
   const handleManualCheckIn = async (cid: number) => {
     setIsCheckingIn(cid);
@@ -145,7 +157,21 @@ export const RouteMapPage = () => {
     fetchPeriodicData();
     const intervalId = setInterval(fetchPeriodicData, 20000);
     return () => clearInterval(intervalId);
-  }, [marchStatus]);
+  }, [marchStatus, loadProgressAndVisits]);
+
+  const distanceMeters = useTrackDistance(ownLocation, progress?.startAt ?? null);
+  const isLiveView = isMobile && marchStatus === 'active' && !isLiveMinimized && !isLoading && !error;
+
+  const handleFinishFromLiveView = async () => {
+    try {
+      await finishMarch();
+      handleStatusChange('finished');
+      setStatusKey((k) => k + 1);
+    } catch (err: unknown) {
+      setCheckInNotice(getApiErrorMessage(err, 'Završetak marša nije uspio. Pokušajte ponovo.'));
+      setTimeout(() => setCheckInNotice(null), 4000);
+    }
+  };
 
   const filteredCheckpoints = selectedStageDay
     ? checkpoints.filter((cp) => cp.stage_day === selectedStageDay)
@@ -186,9 +212,21 @@ export const RouteMapPage = () => {
           </p>
           <div className="pt-1">
             <StartFinishButton
+              key={statusKey}
               onStatusChange={handleStatusChange}
               onPositionChange={setOwnLocation}
+              onGpsErrorChange={setGpsError}
             />
+            {isMobile && marchStatus === 'active' && isLiveMinimized && (
+              <Button
+                type="button"
+                onClick={() => setIsLiveMinimized(false)}
+                className="mt-3 rounded-full bg-orange-500 hover:bg-orange-600 text-white font-bold gap-2"
+              >
+                <Navigation className="h-4 w-4" />
+                Mapa preko cijelog ekrana
+              </Button>
+            )}
           </div>
         </div>
 
@@ -341,7 +379,8 @@ export const RouteMapPage = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Map Column (8 cols on large screens) */}
           <div className="lg:col-span-8 h-[520px] sm:h-[620px] lg:h-[680px] w-full">
-            <RouteMap
+            {/* Dok je otvoren prikaz preko cijelog ekrana, druga Leaflet mapa ispod nije potrebna */}
+            {!isLiveView && <RouteMap
               stages={stages}
               checkpoints={checkpoints}
               points={points}
@@ -352,7 +391,7 @@ export const RouteMapPage = () => {
               ownLocation={ownLocation}
               groupLocations={groupLocations}
               visits={visits}
-            />
+            />}
           </div>
 
           {/* Checkpoints Sidebar Column (4 cols on large screens) */}
@@ -457,6 +496,25 @@ export const RouteMapPage = () => {
             </div>
           </Card>
         </div>
+      )}
+
+      {isLiveView && (
+        <MarchLiveView
+          stages={stages}
+          checkpoints={checkpoints}
+          points={points}
+          visits={visits}
+          ownFix={ownLocation}
+          gpsError={gpsError}
+          groupLocations={groupLocations}
+          startAt={progress?.startAt ?? null}
+          distanceMeters={distanceMeters}
+          notice={checkInNotice}
+          checkingInId={isCheckingIn}
+          onCheckIn={(cid) => void handleManualCheckIn(cid)}
+          onFinish={handleFinishFromLiveView}
+          onExit={() => setIsLiveMinimized(true)}
+        />
       )}
     </div>
   );

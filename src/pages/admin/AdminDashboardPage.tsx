@@ -32,6 +32,7 @@ import {
   UserMinus,
   Sparkles,
 } from 'lucide-react';
+import { getCountryName } from '@/lib/countries';
 
 export const AdminDashboardPage = () => {
   const { user, logout } = useAuth();
@@ -70,7 +71,7 @@ export const AdminDashboardPage = () => {
     const term = geoSearch.toLowerCase().trim();
     return stats.by_country_and_city.filter(
       (item) =>
-        item.country.toLowerCase().includes(term) ||
+        getCountryName(item.country).toLowerCase().includes(term) ||
         item.city.toLowerCase().includes(term)
     );
   }, [stats?.by_country_and_city, geoSearch]);
@@ -527,7 +528,7 @@ export const AdminDashboardPage = () => {
                           <tr key={`${item.country}-${item.city}-${idx}`} className="hover:bg-muted/30 transition-colors">
                             <td className="px-4 py-3 font-semibold text-foreground flex items-center gap-2">
                               <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
-                              <span>{item.country}</span>
+                              <span>{getCountryName(item.country)}</span>
                             </td>
                             <td className="px-4 py-3 font-medium text-foreground">
                               {item.city}
@@ -568,7 +569,7 @@ export const AdminDashboardPage = () => {
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm text-foreground">{c.country}</span>
+                        <span className="font-bold text-sm text-foreground">{getCountryName(c.country)}</span>
                         {c.is_domestic ? (
                           <Badge className="bg-emerald-100 text-emerald-800 text-[10px] font-semibold rounded-full px-2 py-0">
                             BiH
@@ -597,7 +598,7 @@ export const AdminDashboardPage = () => {
                   >
                     <div className="space-y-1">
                       <div className="font-bold text-sm text-foreground">{cityItem.city}</div>
-                      <div className="text-xs text-muted-foreground">{cityItem.country}</div>
+                      <div className="text-xs text-muted-foreground">{getCountryName(cityItem.country)}</div>
                     </div>
                     <div className="text-right">
                       <div className="text-xl font-extrabold text-foreground">{cityItem.count}</div>

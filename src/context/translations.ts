@@ -74,8 +74,8 @@ export const dictionary: Translations = {
   privacy_loc_enabled: { bs: 'Dijeljenje lokacije je aktivno', en: 'Location sharing is active' },
   privacy_loc_disabled: { bs: 'Dijeljenje lokacije je isključeno', en: 'Location sharing is disabled' },
   privacy_loc_desc: {
-    bs: 'Kada je omogućeno, članovi vaše registrovane grupe mogu vidjeti vašu poziciju na interaktivnoj mapi rute. Vaši prolazi kroz punktove se uvijek sigurno evidentiraju radi verifikacije.',
-    en: 'When enabled, members of your registered group can see your position on the interactive route map. Checkpoint visits are always recorded securely for verification.',
+    bs: 'Kada je omogućeno, članovi vaše registrovane grupe mogu vidjeti vašu poziciju na interaktivnoj mapi rute. Organizator vidi vašu lokaciju tokom marša bez obzira na ovu postavku, radi sigurnosti. Prolazi kroz punktove se uvijek evidentiraju radi verifikacije.',
+    en: 'When enabled, members of your registered group can see your position on the interactive route map. Organizers see your location during the march regardless of this setting, for your safety. Checkpoint visits are always recorded for verification.',
   },
   privacy_telemetry_title: { bs: 'Sigurnost i GSS telemetrija', en: 'Safety & Emergency Telemetry' },
   privacy_telemetry_desc: {

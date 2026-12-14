@@ -14,6 +14,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { ArrowLeft, Loader2, AlertCircle, Users, KeyRound, Crown } from 'lucide-react';
+import { getCountryName } from '@/lib/countries';
 
 const STATUS_LABEL: Record<MarchStatus, string> = {
   registered: 'Registrovan',
@@ -174,7 +175,7 @@ export const GroupsPage = () => {
                         {m.first_name} {m.last_name}
                       </div>
                       <div className="text-xs text-muted-foreground truncate">
-                        {m.city}, {m.country}
+                        {m.city}, {getCountryName(m.country)}
                       </div>
                     </div>
                     <StatusBadge status={m.status} />

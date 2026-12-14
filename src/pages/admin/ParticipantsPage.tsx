@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   listParticipants,
   getParticipantDetail,
+  resetParticipantPassword,
   listGroups,
   type AdminParticipant,
   type AdminParticipantDetail,
@@ -21,7 +22,9 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
-import { ArrowLeft, Search, Loader2, AlertCircle, Users, X } from 'lucide-react';
+import { ArrowLeft, Search, Loader2, AlertCircle, Users, X, KeyRound, Copy, Check } from 'lucide-react';
+import { getCountryName } from '@/lib/countries';
+import { CountrySelect } from '@/components/CountrySelect';
 
 const STATUS_LABEL: Record<MarchStatus, string> = {
   registered: 'Registrovan',
@@ -76,13 +79,37 @@ export const ParticipantsPage = () => {
   const [groupFilter, setGroupFilter] = useState<string>('');
   const [domesticFilter, setDomesticFilter] = useState<'all' | 'domestic' | 'foreign'>(initialDomestic);
 
-  const country = useDebouncedValue(countryInput, 400);
+  const country = countryInput;
   const city = useDebouncedValue(cityInput, 400);
   const search = useDebouncedValue(searchInput, 400);
 
   const [selectedUid, setSelectedUid] = useState<number | null>(null);
   const [detail, setDetail] = useState<AdminParticipantDetail | null>(null);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
+  const [resetState, setResetState] = useState<
+    { step: 'idle' } | { step: 'confirm' } | { step: 'loading' } | { step: 'done'; password: string } | { step: 'error'; message: string }
+  >({ step: 'idle' });
+  const [copiedPassword, setCopiedPassword] = useState(false);
+
+  const handleResetPassword = async (uid: number) => {
+    setResetState({ step: 'loading' });
+    try {
+      const res = await resetParticipantPassword(uid);
+      setResetState({ step: 'done', password: res.temporary_password });
+    } catch (err: unknown) {
+      setResetState({ step: 'error', message: getApiErrorMessage(err, 'Reset lozinke nije uspio.') });
+    }
+  };
+
+  const handleCopyPassword = async (password: string) => {
+    try {
+      await navigator.clipboard.writeText(password);
+      setCopiedPassword(true);
+      setTimeout(() => setCopiedPassword(false), 2000);
+    } catch {
+      // Lozinka je i dalje vidljiva na ekranu
+    }
+  };
 
   // Lista grupa - samo za padajući filter, učitava se jednom
   useEffect(() => {
@@ -130,6 +157,7 @@ export const ParticipantsPage = () => {
 
   const handleRowClick = (uid: number) => {
     setDetail(null);
+    setResetState({ step: 'idle' });
     setIsDetailLoading(true);
     setSelectedUid(uid);
   };
@@ -181,11 +209,12 @@ export const ParticipantsPage = () => {
               className="h-10 rounded-xl pl-10"
             />
           </div>
-          <Input
-            placeholder="Država"
+          <CountrySelect
             value={countryInput}
-            onChange={(e) => setCountryInput(e.target.value)}
-            className="h-10 rounded-xl"
+            onChange={setCountryInput}
+            placeholder="Sve države"
+            allowEmpty
+            className="h-10"
           />
           <Input
             placeholder="Grad"
@@ -295,7 +324,7 @@ export const ParticipantsPage = () => {
                     </td>
                     <td className="px-5 py-3.5 text-muted-foreground whitespace-nowrap">
                       <div className="flex items-center gap-2">
-                        <span>{p.city}, {p.country}</span>
+                        <span>{p.city}, {getCountryName(p.country)}</span>
                         {p.is_domestic ? (
                           <Badge className="bg-emerald-100 text-emerald-800 text-[10px] font-semibold rounded-full px-2 py-0 border-emerald-300">
                             BiH
@@ -352,7 +381,7 @@ export const ParticipantsPage = () => {
               {[
                 ['Email', detail.email],
                 ['Porijeklo', detail.is_domestic ? 'Domaći učesnik (BiH)' : 'Strani državljanin'],
-                ['Država', detail.country],
+                ['Država', getCountryName(detail.country)],
                 ['Grad', detail.city],
                 ['Grupa', detail.group_name || '—'],
                 ['Kod grupe', detail.join_code || '—'],
@@ -366,6 +395,75 @@ export const ParticipantsPage = () => {
                   <span className="font-semibold text-foreground text-right">{value}</span>
                 </div>
               ))}
+
+              <div className="pt-3 border-t border-border/60 space-y-3">
+                {resetState.step === 'idle' && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setResetState({ step: 'confirm' })}
+                    className="w-full rounded-full gap-2 font-semibold"
+                  >
+                    <KeyRound className="h-4 w-4" />
+                    Resetuj lozinku
+                  </Button>
+                )}
+
+                {resetState.step === 'confirm' && (
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-3 text-amber-900">
+                    <p className="font-medium">
+                      Stara lozinka prestaje važiti. Dobit ćete privremenu lozinku koju trebate predati učesniku.
+                    </p>
+                    <div className="flex gap-2">
+                      <Button type="button" variant="outline" size="sm" onClick={() => setResetState({ step: 'idle' })} className="rounded-full">
+                        Odustani
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => void handleResetPassword(detail.uid)}
+                        className="rounded-full bg-amber-600 hover:bg-amber-700 text-white font-semibold"
+                      >
+                        Da, resetuj
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {resetState.step === 'loading' && (
+                  <div className="flex items-center justify-center gap-2 text-muted-foreground py-2">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Resetovanje...
+                  </div>
+                )}
+
+                {resetState.step === 'done' && (
+                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 space-y-2">
+                    <p className="text-emerald-900 font-medium">
+                      Privremena lozinka (prikazuje se samo sada). Učesnik je nakon prijave mijenja u Postavke → Profil.
+                    </p>
+                    <div className="flex items-center justify-between gap-3">
+                      <code className="text-lg font-black tracking-wider text-emerald-900 break-all">{resetState.password}</code>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void handleCopyPassword(resetState.password)}
+                        className="rounded-full gap-1.5 shrink-0"
+                      >
+                        {copiedPassword ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                        {copiedPassword ? 'Kopirano' : 'Kopiraj'}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {resetState.step === 'error' && (
+                  <div className="flex items-start gap-2 text-rose-700 font-semibold">
+                    <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+                    <span>{resetState.message}</span>
+                  </div>
+                )}
+              </div>
             </div>
           ) : (
             <div className="text-sm text-rose-700 font-semibold py-4">

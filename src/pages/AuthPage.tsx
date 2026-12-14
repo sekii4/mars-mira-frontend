@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from 'react';
+import { useState, useEffect, type FormEvent, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -8,7 +8,17 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { MarsMiraLogo } from '@/components/MarsMiraLogo';
-import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { CountrySelect } from '@/components/CountrySelect';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { MIN_PASSWORD_LENGTH } from '@/lib/password';
+import { AlertCircle, CheckCircle2, Circle, Loader2 } from 'lucide-react';
 
 export const AuthPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -40,13 +50,15 @@ export const AuthPage = () => {
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
-  const [regCountry, setRegCountry] = useState('Bosna i Hercegovina');
+  // Bez unaprijed odabrane države: strani učesnik inače lako preskoči promjenu.
+  const [regCountry, setRegCountry] = useState('');
   const [regCity, setRegCity] = useState('');
 
   // UI state
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [isForgotOpen, setIsForgotOpen] = useState(false);
 
   // Handle Login Submit
   const handleLoginSubmit = async (e: FormEvent) => {
@@ -91,15 +103,15 @@ export const AuthPage = () => {
       !regEmail.trim() ||
       !regPassword ||
       !regConfirmPassword ||
-      !regCountry.trim() ||
+      !regCountry ||
       !regCity.trim()
     ) {
       setErrorMessage('Molimo popunite sva obavezna polja.');
       return;
     }
 
-    if (regPassword.length < 6) {
-      setErrorMessage('Lozinka mora sadržavati najmanje 6 karaktera.');
+    if (regPassword.length < MIN_PASSWORD_LENGTH) {
+      setErrorMessage(`Lozinka mora sadržavati najmanje ${MIN_PASSWORD_LENGTH} znakova.`);
       return;
     }
 
@@ -115,7 +127,7 @@ export const AuthPage = () => {
         last_name: regLastName.trim(),
         email: regEmail.trim(),
         password: regPassword,
-        country: regCountry.trim(),
+        country: regCountry,
         city: regCity.trim(),
       });
       navigate('/dashboard');
@@ -195,9 +207,18 @@ export const AuthPage = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="login-password" className="text-xs sm:text-sm font-semibold text-foreground/90 block">
-                    Lozinka
-                  </Label>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="login-password" className="text-xs sm:text-sm font-semibold text-foreground/90 block">
+                      Lozinka
+                    </Label>
+                    <button
+                      type="button"
+                      onClick={() => setIsForgotOpen(true)}
+                      className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 underline underline-offset-4 cursor-pointer"
+                    >
+                      Zaboravili ste lozinku?
+                    </button>
+                  </div>
                   <Input
                     id="login-password"
                     type="password"
@@ -280,14 +301,13 @@ export const AuthPage = () => {
                     <Label htmlFor="reg-country" className="text-xs sm:text-sm font-semibold text-foreground/90 block">
                       Država *
                     </Label>
-                    <Input
+                    <CountrySelect
                       id="reg-country"
-                      type="text"
                       required
-                      placeholder="Bosna i Hercegovina"
                       value={regCountry}
-                      onChange={(e) => setRegCountry(e.target.value)}
-                      className="rounded-xl h-10 px-3.5 text-sm"
+                      onChange={setRegCountry}
+                      placeholder="Odaberite"
+                      className="h-10"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -309,12 +329,15 @@ export const AuthPage = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <Label htmlFor="reg-password" className="text-xs sm:text-sm font-semibold text-foreground/90 block">
-                      Lozinka (min. 6) *
+                      Lozinka *
                     </Label>
                     <Input
                       id="reg-password"
                       type="password"
                       required
+                      minLength={MIN_PASSWORD_LENGTH}
+                      autoComplete="new-password"
+                      aria-describedby="reg-password-rules"
                       placeholder="••••••••"
                       value={regPassword}
                       onChange={(e) => setRegPassword(e.target.value)}
@@ -329,6 +352,7 @@ export const AuthPage = () => {
                       id="reg-confirm-password"
                       type="password"
                       required
+                      autoComplete="new-password"
                       placeholder="••••••••"
                       value={regConfirmPassword}
                       onChange={(e) => setRegConfirmPassword(e.target.value)}
@@ -336,6 +360,15 @@ export const AuthPage = () => {
                     />
                   </div>
                 </div>
+
+                <ul id="reg-password-rules" className="space-y-1 rounded-xl bg-muted/50 px-3.5 py-2.5 text-xs">
+                  <PasswordRule ok={regPassword.length >= MIN_PASSWORD_LENGTH}>
+                    Najmanje {MIN_PASSWORD_LENGTH} znakova
+                  </PasswordRule>
+                  <PasswordRule ok={regConfirmPassword.length > 0 && regPassword === regConfirmPassword}>
+                    Obje lozinke su iste
+                  </PasswordRule>
+                </ul>
 
                 <Button
                   type="submit"
@@ -384,6 +417,30 @@ export const AuthPage = () => {
           </p>
         </div>
       </Card>
+
+      <Dialog open={isForgotOpen} onOpenChange={setIsForgotOpen}>
+        <DialogContent className="sm:max-w-md p-6 sm:p-8 rounded-3xl space-y-4">
+          <DialogHeader className="space-y-2">
+            <DialogTitle className="text-xl sm:text-2xl font-black">Zaboravljena lozinka</DialogTitle>
+            <DialogDescription className="text-sm leading-relaxed">
+              Lozinku vam može resetovati organizator. Javite se organizatoru Marša Mira i navedite email adresu
+              s kojom ste se registrovali. Dobit ćete privremenu lozinku, koju nakon prijave mijenjate u Postavke → Profil.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="pt-2">
+            <Button type="button" onClick={() => setIsForgotOpen(false)} className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+              Razumijem
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
+
+const PasswordRule = ({ ok, children }: { ok: boolean; children: ReactNode }) => (
+  <li className={`flex items-center gap-2 font-medium ${ok ? 'text-emerald-700' : 'text-muted-foreground'}`}>
+    {ok ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> : <Circle className="h-3.5 w-3.5 shrink-0" />}
+    <span>{children}</span>
+  </li>
+);

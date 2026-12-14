@@ -8,8 +8,16 @@ export interface LatLng {
   longitude: number;
 }
 
+/** GPS očitanje s dodatnim podacima za prikaz tokom marša. null kad uređaj ne daje vrijednost. */
+export interface GeoFix extends LatLng {
+  altitude: number | null; // metri
+  speed: number | null; // m/s
+  accuracy: number; // metri
+  timestamp: number;
+}
+
 interface UseGeolocationResult {
-  position: LatLng | null;
+  position: GeoFix | null;
   error: string | null;
   isSupported: boolean;
 }
@@ -17,7 +25,7 @@ interface UseGeolocationResult {
 // Dok je `enabled` true: prati GPS poziciju uređaja (za prikaz na mapi odmah)
 // i periodično je šalje na backend (POST /location), sporije nego što se mapa osvježava.
 export const useGeolocation = (enabled: boolean): UseGeolocationResult => {
-  const [position, setPosition] = useState<LatLng | null>(null);
+  const [position, setPosition] = useState<GeoFix | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const latestPositionRef = useRef<LatLng | null>(null);
@@ -33,8 +41,15 @@ export const useGeolocation = (enabled: boolean): UseGeolocationResult => {
 
     watchIdRef.current = navigator.geolocation.watchPosition(
       (pos) => {
-        const next = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
-        latestPositionRef.current = next;
+        const next: GeoFix = {
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+          altitude: pos.coords.altitude,
+          speed: pos.coords.speed,
+          accuracy: pos.coords.accuracy,
+          timestamp: pos.timestamp,
+        };
+        latestPositionRef.current = { latitude: next.latitude, longitude: next.longitude };
         setPosition(next);
         setError(null);
       },

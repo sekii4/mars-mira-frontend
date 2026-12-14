@@ -240,3 +240,92 @@ body {
   background: transparent !important;
   border: none !important;
 }
+/*
+ * Tamna tema: komponente koriste svijetle hover klase (npr. hover:bg-emerald-50 hover:text-emerald-950),
+ * koje u tamnoj temi daju skoro crna slova na svijetloj ili tamnoj podlozi.
+ * Namjerno izvan @layer, da imaju prednost nad Tailwind utility klasama.
+ */
+@media (hover: hover) {
+  .dark :is(
+    .hover\:text-emerald-700,
+    .hover\:text-emerald-800,
+    .hover\:text-emerald-900,
+    .hover\:text-emerald-950
+  ):hover {
+    color: var(--color-emerald-300);
+  }
+
+  .dark :is(
+    .hover\:bg-emerald-50,
+    .hover\:bg-emerald-50\/50,
+    .hover\:bg-emerald-50\/60,
+    .hover\:bg-emerald-50\/70,
+    .hover\:bg-emerald-50\/80,
+    .hover\:bg-emerald-100,
+    .hover\:bg-emerald-100\/80,
+    .hover\:bg-teal-50
+  ):hover {
+    background-color: rgb(16 185 129 / 0.16);
+    color: var(--color-emerald-200);
+  }
+
+  .dark .hover\:bg-rose-50:hover {
+    background-color: rgb(244 63 94 / 0.16);
+    color: var(--color-rose-300);
+  }
+
+  .dark .hover\:bg-amber-100:hover {
+    background-color: rgb(245 158 11 / 0.18);
+    color: var(--color-amber-200);
+  }
+
+  .dark :is(.hover\:border-emerald-300, .hover\:border-emerald-400):hover {
+    border-color: rgb(52 211 153 / 0.5);
+  }
+
+  .dark .hover\:border-rose-200:hover {
+    border-color: rgb(251 113 133 / 0.5);
+  }
+}
+
+/* Mapa preko cijelog ekrana: atribucija iznad trake sa statistikom, a ne ispod nje. */
+.route-map-fullscreen .leaflet-bottom.leaflet-right {
+  bottom: calc(max(env(safe-area-inset-bottom), 1rem) + 4.75rem);
+}
+
+/* Sve mape: tamne, staklaste Leaflet kontrole, u stilu mape preko cijelog ekrana. */
+.map-dark-ui .leaflet-container {
+  background-color: #0a0a0a;
+}
+.map-dark-ui .leaflet-control-attribution {
+  font-size: 9px;
+  background: rgb(0 0 0 / 0.35);
+  color: rgb(255 255 255 / 0.75);
+}
+.map-dark-ui .leaflet-control-attribution a {
+  color: rgb(255 255 255 / 0.85);
+}
+.map-dark-ui .leaflet-bar {
+  border: 1px solid rgb(255 255 255 / 0.15);
+  border-radius: 9999px;
+  overflow: hidden;
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.35);
+}
+.map-dark-ui .leaflet-bar a {
+  width: 36px;
+  height: 36px;
+  line-height: 36px;
+  background-color: rgb(23 23 23 / 0.85);
+  color: #fff;
+  border-bottom-color: rgb(255 255 255 / 0.12);
+  backdrop-filter: blur(12px);
+}
+.map-dark-ui .leaflet-bar a:hover,
+.map-dark-ui .leaflet-bar a:focus {
+  background-color: rgb(38 38 38 / 0.95);
+  color: var(--color-emerald-300);
+}
+.map-dark-ui .leaflet-bar a.leaflet-disabled {
+  background-color: rgb(23 23 23 / 0.6);
+  color: rgb(255 255 255 / 0.3);
+}

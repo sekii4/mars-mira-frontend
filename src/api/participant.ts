@@ -41,4 +41,15 @@ export const updateParticipantSettings = async (
 ): Promise<SettingsResponse> => {
   const response = await apiClient.patch<SettingsResponse>('/participant/settings', data);
   return response.data;
-};
+};
+export interface ChangePasswordPayload {
+  current_password: string;
+  new_password: string;
+}
+
+export const changePassword = async (
+  data: ChangePasswordPayload
+): Promise<{ success: boolean; message?: string }> => {
+  const response = await apiClient.patch<{ success: boolean; message?: string }>('/participant/password', data);
+  return response.data;
+};

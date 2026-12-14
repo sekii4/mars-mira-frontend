@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { getRoute, type Stage, type Checkpoint, type RoutePoint, type CheckpointType } from '@/api/route';
 import { createCheckpoint, updateCheckpoint, deleteCheckpoint } from '@/api/adminRoute';
-import { searchPlaces, type PlaceResult } from '@/api/geocode';
+import { searchPlacesAlongRoute, MAX_DISTANCE_FROM_ROUTE_KM, type PlaceResult } from '@/api/geocode';
 import { getApiErrorMessage } from '@/api/errors';
 import {
   CheckpointPlacementMap,
@@ -20,6 +20,11 @@ const CHECKPOINT_TYPES: CheckpointType[] = ['checkpoint', 'start', 'camp', 'aid'
 
 const emptyForm = { name: '', description: '', type: 'checkpoint' as CheckpointType };
 
+const normalizeText = (value: string) =>
+  value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'dj').trim();
+
+const formatDistance = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`);
+
 export const AdminRoutePage = () => {
   const [stages, setStages] = useState<Stage[]>([]);
   const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([]);
@@ -35,6 +40,7 @@ export const AdminRoutePage = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<PlaceResult[]>([]);
+  const [checkpointMatches, setCheckpointMatches] = useState<Checkpoint[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [searchMessage, setSearchMessage] = useState('');
 
@@ -98,14 +104,23 @@ export const AdminRoutePage = () => {
     const query = searchQuery.trim();
     if (!query) return;
 
+    // Postojeći punktovi se pretražuju lokalno i idu na vrh liste.
+    const term = normalizeText(query);
+    const matches = checkpoints.filter((cp) => normalizeText(cp.name).includes(term)).slice(0, 5);
+    setCheckpointMatches(matches);
+
     setIsSearching(true);
     setSearchMessage('');
     setSearchResults([]);
     try {
-      const results = await searchPlaces(query);
+      // Tačke trase poredane po etapi i redoslijedu, da čine liniju za mjerenje udaljenosti.
+      const route = [...points]
+        .sort((a, b) => a.stage_day - b.stage_day || a.order_index - b.order_index)
+        .map(({ lat, long }) => ({ lat, long }));
+      const results = await searchPlacesAlongRoute(query, route);
       setSearchResults(results);
-      if (results.length === 0) {
-        setSearchMessage('Nema rezultata. Pokušajte drugi naziv ili kliknite direktno na mapu.');
+      if (results.length === 0 && matches.length === 0) {
+        setSearchMessage(`Nema mjesta tog naziva do ${MAX_DISTANCE_FROM_ROUTE_KM} km od trase. Pokušajte drugi naziv ili kliknite direktno na mapu.`);
       }
     } catch (err: unknown) {
       setSearchMessage(getApiErrorMessage(err, 'Pretraga trenutno nije dostupna. Kliknite direktno na mapu.'));
@@ -123,8 +138,18 @@ export const AdminRoutePage = () => {
     setFormError('');
     setDraft({ lat: place.lat, long: place.long });
     setFocus({ lat: place.lat, long: place.long, zoom: 14 });
+    closeSearchResults();
+  };
+
+  const closeSearchResults = () => {
     setSearchResults([]);
+    setCheckpointMatches([]);
     setSearchMessage('');
+  };
+
+  const handlePickCheckpoint = (cp: Checkpoint) => {
+    handleSelectCheckpoint(cp);
+    closeSearchResults();
   };
 
   // --- Čuvanje / brisanje ---
@@ -219,7 +244,7 @@ export const AdminRoutePage = () => {
                 <div className="relative flex-1">
                   <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Pretraga mjesta, npr. Kravica, Potočari, Konjević Polje..."
+                    placeholder="Mjesta i punktovi na trasi, npr. Kravica, Potočari, Konjević Polje..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="h-11 rounded-xl pl-10"
@@ -235,19 +260,65 @@ export const AdminRoutePage = () => {
                 </Button>
               </form>
 
-              {(searchResults.length > 0 || searchMessage) && (
-                <Card className="absolute z-1100 left-0 right-0 top-13 rounded-2xl border-border shadow-lg p-2 [--card-spacing:0]">
-                  {searchResults.map((place, i) => (
+              {(searchResults.length > 0 || checkpointMatches.length > 0 || searchMessage) && (
+                <Card className="absolute z-1100 left-0 right-0 top-13 rounded-2xl border-border shadow-lg p-2 [--card-spacing:0] max-h-96 overflow-y-auto">
+                  <div className="flex items-center justify-between px-3 pt-1 pb-2">
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      Samo mjesta do {MAX_DISTANCE_FROM_ROUTE_KM} km od trase
+                    </span>
                     <button
-                      key={`${place.lat}-${place.long}-${i}`}
                       type="button"
-                      onClick={() => handlePickResult(place)}
-                      className="w-full text-left rounded-xl px-3 py-2.5 hover:bg-emerald-50 cursor-pointer transition-colors"
+                      onClick={closeSearchResults}
+                      aria-label="Zatvori rezultate"
+                      className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
                     >
-                      <div className="text-sm font-semibold text-foreground">{place.name}</div>
-                      <div className="text-xs text-muted-foreground truncate">{place.displayName}</div>
+                      <X className="h-3.5 w-3.5" />
                     </button>
-                  ))}
+                  </div>
+
+                  {checkpointMatches.length > 0 && (
+                    <div className="pb-1">
+                      <div className="px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Punktovi na trasi</div>
+                      {checkpointMatches.map((cp) => (
+                        <button
+                          key={`cp-${cp.cid}`}
+                          type="button"
+                          onClick={() => handlePickCheckpoint(cp)}
+                          className="w-full text-left rounded-xl px-3 py-2.5 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer transition-colors"
+                        >
+                          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                            <MapPin className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                            {cp.name}
+                          </div>
+                          <div className="text-xs text-muted-foreground">{cp.stage_day}. dan · postojeći punkt, klik za uređivanje</div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {searchResults.length > 0 && (
+                    <div>
+                      {checkpointMatches.length > 0 && (
+                        <div className="px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Mjesta i naselja</div>
+                      )}
+                      {searchResults.map((place, i) => (
+                        <button
+                          key={`${place.lat}-${place.long}-${i}`}
+                          type="button"
+                          onClick={() => handlePickResult(place)}
+                          className="w-full text-left rounded-xl px-3 py-2.5 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer transition-colors"
+                        >
+                          <div className="flex items-baseline justify-between gap-3">
+                            <span className="text-sm font-semibold text-foreground">{place.name}</span>
+                            <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">
+                              {formatDistance(place.distanceKm)} od trase
+                            </span>
+                          </div>
+                          <div className="text-xs text-muted-foreground truncate">{place.displayName}</div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   {searchMessage && <div className="px-3 py-2.5 text-sm text-muted-foreground">{searchMessage}</div>}
                 </Card>
               )}

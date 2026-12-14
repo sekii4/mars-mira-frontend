@@ -10,6 +10,9 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { CountrySelect } from '@/components/CountrySelect';
+import { ChangePasswordCard } from '@/components/ChangePasswordCard';
+import { getCountryName, toCountryCode } from '@/lib/countries';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
   Dialog,
@@ -53,7 +56,7 @@ export const SettingsPage = () => {
   const [dataDialogOpen, setDataDialogOpen] = useState(false);
   const [firstName, setFirstName] = useState(user?.first_name ?? '');
   const [lastName, setLastName] = useState(user?.last_name ?? '');
-  const [country, setCountry] = useState(user?.country ?? '');
+  const [country, setCountry] = useState(() => toCountryCode(user?.country));
   const [city, setCity] = useState(user?.city ?? '');
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [profileError, setProfileError] = useState('');
@@ -62,7 +65,7 @@ export const SettingsPage = () => {
   useEffect(() => {
     setFirstName(user?.first_name ?? '');
     setLastName(user?.last_name ?? '');
-    setCountry(user?.country ?? '');
+    setCountry(toCountryCode(user?.country));
     setCity(user?.city ?? '');
   }, [user?.first_name, user?.last_name, user?.country, user?.city]);
 
@@ -85,7 +88,7 @@ export const SettingsPage = () => {
     e.preventDefault();
     setProfileError('');
     setProfileSuccess('');
-    if (!firstName.trim() || !lastName.trim() || !country.trim() || !city.trim()) {
+    if (!firstName.trim() || !lastName.trim() || !country || !city.trim()) {
       setProfileError(language === 'bs' ? 'Molimo popunite sva polja.' : 'Please fill in all fields.');
       return;
     }
@@ -95,7 +98,7 @@ export const SettingsPage = () => {
       const response = await updateProfile({
         first_name: firstName.trim(),
         last_name: lastName.trim(),
-        country: country.trim(),
+        country,
         city: city.trim(),
       });
       updateUser(response.user);
@@ -302,7 +305,7 @@ export const SettingsPage = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="settings-country">{language === 'bs' ? 'Država' : 'Country'}</Label>
-                      <Input id="settings-country" required maxLength={100} value={country} onChange={(e) => setCountry(e.target.value)} className="h-12 rounded-xl px-4" />
+                      <CountrySelect id="settings-country" required value={country} onChange={setCountry} className="h-12 px-4" placeholder={language === 'bs' ? 'Odaberite državu' : 'Select a country'} />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="settings-city">{language === 'bs' ? 'Grad' : 'City'}</Label>
@@ -316,6 +319,7 @@ export const SettingsPage = () => {
                 </form>
               </CardContent>
             </Card>
+            <ChangePasswordCard language={language} />
           </TabsContent>
         )}
 
@@ -808,7 +812,7 @@ export const SettingsPage = () => {
             <div className="flex justify-between border-b pb-2">
               <span className="text-muted-foreground">Država i grad:</span>
               <span className="font-semibold text-foreground">
-                {user?.city ? `${user.city}, ${user.country}` : 'Nije specificirano'}
+                {user?.city ? `${user.city}, ${getCountryName(user.country)}` : 'Nije specificirano'}
               </span>
             </div>
             <div className="flex justify-between border-b pb-2">
