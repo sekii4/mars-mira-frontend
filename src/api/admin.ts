@@ -253,3 +253,15 @@ export const getAdminLiveLocations = async (): Promise<AdminLiveLocationsRespons
   const response = await apiClient.get<AdminLiveLocationsResponse>('/admin/live-locations');
   return response.data;
 };
+
+export interface ResetPasswordResponse {
+  success: boolean;
+  message?: string;
+  // Privremena lozinka koju admin predaje učesniku; učesnik je mijenja u Postavke → Profil.
+  temporary_password: string;
+}
+
+export const resetParticipantPassword = async (uid: number): Promise<ResetPasswordResponse> => {
+  const response = await apiClient.post<ResetPasswordResponse>(`/admin/participants/${uid}/reset-password`);
+  return response.data;
+};

@@ -31,6 +31,8 @@ import {
   Users,
   AlertCircle,
 } from 'lucide-react';
+import { getCountryName } from '@/lib/countries';
+import { LAYER_LABEL, NEXT_LAYER, TILE_LAYERS, type MapLayer } from '@/components/map/mapLayers';
 
 const STAGE_COLORS: Record<number, string> = {
   1: '#10B981', // Emerald 500 (Dan 1)
@@ -88,7 +90,7 @@ export const AdminLiveMapPage = () => {
 
   // UI & control states
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [mapType, setMapType] = useState<'osm' | 'topo'>('osm');
+  const [mapType, setMapType] = useState<MapLayer>('osm');
   const [selectedStageDay, setSelectedStageDay] = useState<number | null>(null);
   const [showCheckpoints, setShowCheckpoints] = useState(true);
   const [showRoute, setShowRoute] = useState(true);
@@ -181,13 +183,9 @@ export const AdminLiveMapPage = () => {
 
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-    const tileOsm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
-    });
-
-    tileOsm.addTo(map);
-    baseTileLayerRef.current = tileOsm;
+    const initialTiles = L.tileLayer(TILE_LAYERS.osm.url, TILE_LAYERS.osm.options);
+    initialTiles.addTo(map);
+    baseTileLayerRef.current = initialTiles;
 
     polylinesLayerRef.current = L.layerGroup().addTo(map);
     checkpointsLayerRef.current = L.layerGroup().addTo(map);
@@ -210,21 +208,12 @@ export const AdminLiveMapPage = () => {
       map.removeLayer(baseTileLayerRef.current);
     }
 
-    const nextType = mapType === 'osm' ? 'topo' : 'osm';
+    const nextType = NEXT_LAYER[mapType];
     setMapType(nextType);
 
-    const newLayer =
-      nextType === 'topo'
-        ? L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-            attribution: 'Map data: &copy; OpenTopoMap contributors',
-            maxZoom: 17,
-          })
-        : L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; OpenStreetMap contributors',
-            maxZoom: 19,
-          });
-
+    const newLayer = L.tileLayer(TILE_LAYERS[nextType].url, TILE_LAYERS[nextType].options);
     newLayer.addTo(map);
+    newLayer.bringToBack();
     baseTileLayerRef.current = newLayer;
   };
 
@@ -470,7 +459,7 @@ export const AdminLiveMapPage = () => {
                 ? `
                 <div style="display:flex;justify-content:space-between;color:#475569;">
                   <span>Lokacija:</span>
-                  <strong style="color:#0f172a;">${[p.city, p.country].filter(Boolean).join(', ')}</strong>
+                  <strong style="color:#0f172a;">${[p.city, getCountryName(p.country)].filter(Boolean).join(', ')}</strong>
                 </div>
               `
                 : ''
@@ -541,7 +530,8 @@ export const AdminLiveMapPage = () => {
   return (
     <div className="relative w-full h-[calc(100vh-5rem)] flex overflow-hidden bg-background">
       {/* MAP CANVAS (FULL CONTAINER) */}
-      <div className="relative flex-1 h-full w-full">
+      {/* Kontrole na mapi u tamnom stilu kao na mobilnoj mapi preko cijelog ekrana */}
+      <div className="dark map-dark-ui relative flex-1 h-full w-full bg-neutral-950 text-foreground">
         <div ref={mapContainerRef} className="w-full h-full z-0" />
 
         {/* TOP FLOATING OVERLAY: BREADCRUMB & MAP TOOLS */}
@@ -567,7 +557,7 @@ export const AdminLiveMapPage = () => {
               <div>
                 <div className="text-xs font-black tracking-tight text-foreground uppercase flex items-center gap-1.5">
                   <span>Live Mapa</span>
-                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-emerald-300 text-emerald-800 bg-emerald-50/70">
+                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-emerald-500/50 text-emerald-300 bg-emerald-500/15">
                     {totalActive} aktivnih
                   </Badge>
                 </div>
@@ -643,8 +633,8 @@ export const AdminLiveMapPage = () => {
               className="h-7 px-2.5 text-xs rounded-xl font-semibold"
               title="Prebaci stil mape"
             >
-              <Layers className="h-3.5 w-3.5 mr-1 text-emerald-600" />
-              <span>{mapType === 'osm' ? 'Standard' : 'Topografska'}</span>
+              <Layers className="h-3.5 w-3.5 mr-1 text-emerald-400" />
+              <span>{LAYER_LABEL[mapType]}</span>
             </Button>
 
             {/* Fit all bounds */}
@@ -681,7 +671,7 @@ export const AdminLiveMapPage = () => {
               size="sm"
               onClick={() => fetchLocations(true)}
               disabled={isRefreshing}
-              className="h-7 px-2 text-xs rounded-xl font-bold hover:bg-emerald-50 text-emerald-800"
+              className="h-7 px-2 text-xs rounded-xl font-bold hover:bg-emerald-500/15 text-emerald-300"
               title="Ručno osvježi"
             >
               <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -691,14 +681,14 @@ export const AdminLiveMapPage = () => {
             <div className="h-3.5 w-px bg-border/80" />
 
             <div className="flex items-center gap-1.5 font-medium text-muted-foreground">
-              <Clock3 className="h-3.5 w-3.5 text-emerald-600" />
+              <Clock3 className="h-3.5 w-3.5 text-emerald-400" />
               {pollIntervalSec > 0 ? (
                 <span>
                   Ažuriranje za:{' '}
                   <strong className="text-foreground font-mono">{secondsUntilRefresh}s</strong>
                 </span>
               ) : (
-                <span className="text-amber-600 font-semibold">Pauzirano</span>
+                <span className="text-amber-400 font-semibold">Pauzirano</span>
               )}
             </div>
           </div>
@@ -715,7 +705,7 @@ export const AdminLiveMapPage = () => {
                 onClick={() => handleIntervalChange(sec)}
                 className={`px-1.5 py-0.5 rounded-md text-[11px] font-bold transition-colors ${
                   pollIntervalSec === sec
-                    ? 'bg-emerald-100 text-emerald-900 border border-emerald-300 font-black'
+                    ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/50 font-black'
                     : 'text-muted-foreground hover:bg-muted'
                 }`}
               >
@@ -727,7 +717,7 @@ export const AdminLiveMapPage = () => {
               onClick={() => handleIntervalChange(pollIntervalSec === 0 ? 15 : 0)}
               className={`p-1 rounded-md text-[11px] transition-colors ${
                 pollIntervalSec === 0
-                  ? 'bg-amber-100 text-amber-900 border border-amber-300 font-bold'
+                  ? 'bg-amber-500/20 text-amber-200 border border-amber-500/50 font-bold'
                   : 'text-muted-foreground hover:bg-muted'
               }`}
               title={pollIntervalSec === 0 ? 'Pokreni automatsko ažuriranje' : 'Pauziraj'}
@@ -739,14 +729,14 @@ export const AdminLiveMapPage = () => {
 
         {/* ERROR NOTIFICATION BANNER */}
         {errorMessage && (
-          <div className="absolute top-20 left-1/2 -translate-x-1/2 z-30 bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl px-4 py-2 shadow-lg flex items-center gap-2 text-xs font-bold animate-in fade-in">
-            <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
+          <div className="absolute top-20 left-1/2 -translate-x-1/2 z-30 bg-rose-600/95 border border-rose-400/50 text-white rounded-2xl px-4 py-2 shadow-lg flex items-center gap-2 text-xs font-bold animate-in fade-in">
+            <AlertCircle className="h-4 w-4 text-white shrink-0" />
             <span>{errorMessage}</span>
             <Button
               size="sm"
               variant="outline"
               onClick={() => fetchLocations(false)}
-              className="h-6 px-2 text-[11px] rounded-lg bg-white ml-2"
+              className="h-6 px-2 text-[11px] rounded-lg ml-2"
             >
               Ponovi
             </Button>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, CalendarDays, CheckCircle2, Loader2, UserRoundCheck } from 'lucide-react';
-import { getParticipationStatus, registerForCurrentEvent, type ParticipationResponse } from '@/api/participation';
+import { getParticipationStatus, registerForCurrentEvent, type MarchStatus, type ParticipationResponse } from '@/api/participation';
 import { getApiErrorMessage } from '@/api/errors';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -16,13 +16,14 @@ import {
 
 interface EventRegistrationCardProps {
   onRegistrationStatusChange?: (isRegistered: boolean) => void;
+  onMarchStatusChange?: (status: MarchStatus) => void;
 }
 
 const formatDate = (date: string | null | undefined) => date
   ? new Date(`${date.slice(0, 10)}T00:00:00`).toLocaleDateString('bs-BA')
   : null;
 
-export const EventRegistrationCard = ({ onRegistrationStatusChange }: EventRegistrationCardProps) => {
+export const EventRegistrationCard = ({ onRegistrationStatusChange, onMarchStatusChange }: EventRegistrationCardProps) => {
   const [details, setDetails] = useState<ParticipationResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -35,10 +36,11 @@ export const EventRegistrationCard = ({ onRegistrationStatusChange }: EventRegis
       .then((result) => {
         setDetails(result);
         onRegistrationStatusChange?.(Boolean(result.is_registered));
+        onMarchStatusChange?.(result.status);
       })
       .catch((error: unknown) => setErrorMessage(getApiErrorMessage(error, 'Nije moguće učitati podatke o prijavi.')))
       .finally(() => setIsLoading(false));
-  }, [onRegistrationStatusChange]);
+  }, [onRegistrationStatusChange, onMarchStatusChange]);
 
   const handleRegister = async () => {
     setIsSubmitting(true);
@@ -67,7 +69,7 @@ export const EventRegistrationCard = ({ onRegistrationStatusChange }: EventRegis
       <Card className="rounded-3xl border-emerald-200/70 bg-gradient-to-br from-emerald-50/70 via-card to-card p-5 sm:p-7 shadow-sm [--card-spacing:0]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="flex items-start gap-4">
-            <div className="h-12 w-12 shrink-0 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <div className="h-12 w-12 shrink-0 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center" aria-hidden>
               <CalendarDays className="h-6 w-6" />
             </div>
             <div className="space-y-1.5">

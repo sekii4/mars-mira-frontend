@@ -14,10 +14,23 @@ import {
 } from '@/components/ui/dialog';
 import { getMyGroup, createGroup, joinGroup, type Group } from '@/api/groups';
 import { getApiErrorMessage } from '@/api/errors';
-import { Users, KeyRound, Plus, Copy, Check, Loader2, AlertCircle } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { Users, KeyRound, Plus, Copy, Check, Loader2, AlertCircle, Footprints } from 'lucide-react';
 
-export const GroupCard = ({ isEventRegistered }: { isEventRegistered: boolean | null }) => {
+export type GroupChoice = 'group' | 'solo' | 'none';
+
+// "Putujem sam" je samo izbor u pregledniku: ne mijenja ništa na serveru, a grupi se može pridružiti i kasnije.
+const soloKey = (uid: number | undefined) => `marsmira:travels-solo:${uid ?? 'anon'}`;
+
+interface GroupCardProps {
+  isEventRegistered: boolean | null;
+  onChoiceChange?: (choice: GroupChoice) => void;
+}
+
+export const GroupCard = ({ isEventRegistered, onChoiceChange }: GroupCardProps) => {
+  const { user } = useAuth();
   const [group, setGroup] = useState<Group | null>(null);
+  const [isSolo, setIsSolo] = useState(() => localStorage.getItem(soloKey(user?.uid)) === '1');
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -44,6 +57,17 @@ export const GroupCard = ({ isEventRegistered }: { isEventRegistered: boolean | 
     load();
   }, []);
 
+  useEffect(() => {
+    if (isLoading) return;
+    onChoiceChange?.(group ? 'group' : isSolo ? 'solo' : 'none');
+  }, [group, isSolo, isLoading, onChoiceChange]);
+
+  const setSolo = (value: boolean) => {
+    if (value) localStorage.setItem(soloKey(user?.uid), '1');
+    else localStorage.removeItem(soloKey(user?.uid));
+    setIsSolo(value);
+  };
+
   const openJoinModal = () => {
     setModalError('');
     setTeamCode('');
@@ -65,6 +89,7 @@ export const GroupCard = ({ isEventRegistered }: { isEventRegistered: boolean | 
     try {
       const res = await joinGroup(teamCode.trim());
       setGroup(res.group);
+      setSolo(false);
       setShowJoinModal(false);
     } catch (err: unknown) {
       setModalError(getApiErrorMessage(err, 'Pridruživanje nije uspjelo. Pokušajte ponovo.'));
@@ -82,6 +107,7 @@ export const GroupCard = ({ isEventRegistered }: { isEventRegistered: boolean | 
     try {
       const res = await createGroup(newTeamName.trim());
       setGroup(res.group);
+      setSolo(false);
       setShowCreateModal(false);
     } catch (err: unknown) {
       setModalError(getApiErrorMessage(err, 'Kreiranje grupe nije uspjelo. Pokušajte ponovo.'));
@@ -169,35 +195,72 @@ export const GroupCard = ({ isEventRegistered }: { isEventRegistered: boolean | 
                 </ul>
               </div>
             </div>
+          ) : isSolo ? (
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-xl font-bold text-foreground">Putujete sami</h3>
+                <Badge variant="outline" className="rounded-full border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-semibold">
+                  <Footprints className="h-3 w-3" /> Bez grupe
+                </Badge>
+              </div>
+              <p className="text-sm text-muted-foreground leading-relaxed mt-2">
+                To je sasvim u redu. Ako se kasnije odlučite hodati s nekim, možete se pridružiti grupi ili je osnovati.
+              </p>
+            </div>
           ) : (
             <div>
-              <h3 className="text-xl font-bold text-foreground">Grupa i Tim</h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-xl font-bold text-foreground">Grupa</h3>
+                <Badge variant="outline" className="rounded-full text-xs font-semibold text-muted-foreground">
+                  Opcionalno
+                </Badge>
+              </div>
               <p className="text-sm text-muted-foreground leading-relaxed mt-2">
-                Učestvujete li sa prijateljima ili organizacijom? Pridružite se grupi pomoću koda ili osnujte novi tim kao vođa.
+                Grupa nije obavezna. Ako hodate s prijateljima ili organizacijom, uđite u njihovu grupu pomoću koda
+                ili osnujte svoju. Članovi grupe vide jedni druge na mapi tokom marša.
               </p>
             </div>
           )}
         </div>
 
         {!isLoading && !loadError && !group && (
-          isEventRegistered ? <div className="flex flex-wrap gap-3 pt-2">
+          isEventRegistered ? isSolo ? <div className="flex flex-wrap gap-3 pt-2">
             <Button
-              onClick={openJoinModal}
-              className="flex-1 h-11 rounded-full cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white font-semibold gap-2 shadow-sm shadow-emerald-600/20"
+              variant="outline"
+              onClick={() => setSolo(false)}
+              className="flex-1 h-11 rounded-full cursor-pointer font-semibold gap-2"
             >
-              <KeyRound className="h-4 w-4" />
-              <span>Pridruži se</span>
+              <Users className="h-4 w-4" />
+              <span>Ipak želim u grupu</span>
             </Button>
+          </div> : <div className="flex flex-col gap-3 pt-2">
+            <div className="flex flex-wrap gap-3">
+              <Button
+                onClick={openJoinModal}
+                className="flex-1 h-11 rounded-full cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white font-semibold gap-2 shadow-sm shadow-emerald-600/20"
+              >
+                <KeyRound className="h-4 w-4" />
+                <span>Imam kod grupe</span>
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={openCreateModal}
+                className="flex-1 h-11 rounded-full cursor-pointer bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200 gap-2 font-semibold"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Osnuj grupu</span>
+              </Button>
+            </div>
             <Button
-              variant="secondary"
-              onClick={openCreateModal}
-              className="flex-1 h-11 rounded-full cursor-pointer bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200 gap-2 font-semibold"
+              variant="ghost"
+              onClick={() => setSolo(true)}
+              className="h-11 rounded-full cursor-pointer font-semibold gap-2 text-foreground/80"
             >
-              <Plus className="h-4 w-4" />
-              <span>Kreiraj tim</span>
+              <Footprints className="h-4 w-4" />
+              <span>Putujem sam</span>
             </Button>
           </div> : <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
-            {isEventRegistered === null ? 'Provjeravamo status prijave na događaj...' : 'Prvo se prijavite na Marš Mira da biste kreirali grupu ili joj se pridružili.'}
+            {isEventRegistered === null ? 'Provjeravamo status prijave na događaj...' : 'Prvo se prijavite na Marš Mira. Nakon toga možete ući u grupu ili hodati sami.'}
           </p>
         )}
       </Card>

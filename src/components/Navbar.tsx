@@ -40,7 +40,7 @@ export const Navbar = () => {
               asChild
               variant="outline"
               size="sm"
-              className="rounded-full border-emerald-300/80 hover:border-emerald-400 bg-emerald-50/60 hover:bg-emerald-100/80 text-emerald-950 h-10 px-4 text-sm font-semibold gap-2 transition-colors shadow-2xs cursor-pointer hidden md:flex"
+              className="rounded-full border-emerald-300/80 hover:border-emerald-400 bg-emerald-50/60 hover:bg-emerald-100/80 text-emerald-950 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200 h-10 px-4 text-sm font-semibold gap-2 transition-colors shadow-2xs cursor-pointer hidden md:flex"
             >
               <Link to="/admin/live-map">
                 <span className="relative flex h-2 w-2">
@@ -108,33 +108,35 @@ export const Navbar = () => {
           </Button>
         )}
 
-        {/* Settings button */}
-        <Button
-          asChild
-          variant="outline"
-          size="sm"
-          className="rounded-full border-border/80 hover:border-emerald-300 bg-background/60 hover:bg-emerald-50/80 text-foreground/90 hover:text-emerald-950 h-10 px-3 sm:px-4 text-sm font-semibold gap-2 transition-colors shadow-2xs cursor-pointer"
-        >
-          <Link to="/settings" title={t('nav_settings')}>
-            <Settings className="h-4 w-4 text-emerald-600" />
-            <span className="hidden md:inline">{t('nav_settings')}</span>
-          </Link>
-        </Button>
+        {/* Postavke i odjava samo za prijavljene; neprijavljeni su na stranici prijave i ne trebaju navigaciju */}
+        {isAuthenticated && user && (
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="rounded-full border-border/80 hover:border-emerald-300 bg-background/60 hover:bg-emerald-50/80 text-foreground/90 hover:text-emerald-950 h-10 px-3 sm:px-4 text-sm font-semibold gap-2 transition-colors shadow-2xs cursor-pointer"
+          >
+            <Link to="/settings" title={t('nav_settings')}>
+              <Settings className="h-4 w-4 text-emerald-600" />
+              <span className="hidden md:inline">{t('nav_settings')}</span>
+            </Link>
+          </Button>
+        )}
 
-        {isAuthenticated && user ? (
+        {isAuthenticated && user && (
           <div className="flex items-center gap-3 sm:gap-4">
             <Button
               asChild
               variant="outline"
               size="sm"
-              className="rounded-full border-emerald-200/90 bg-emerald-50/70 text-emerald-900 hover:bg-emerald-100 hover:border-emerald-300 hover:text-emerald-950 h-10 px-4 min-w-10 sm:min-w-36.25 text-sm font-semibold transition-colors shadow-xs justify-center gap-2"
+              className="rounded-full border-emerald-200/90 bg-emerald-50/70 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 hover:border-emerald-300 hover:text-emerald-950 h-10 px-4 min-w-10 sm:min-w-36.25 text-sm font-semibold transition-colors shadow-xs justify-center gap-2"
             >
               <Link
                 to={user.role === 'admin' ? '/admin' : '/settings?tab=profile'}
                 title={user.role === 'admin' ? 'Administratorski panel' : 'Uredi profil'}
               >
                 <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                <User className="h-4 w-4 shrink-0 text-emerald-700" />
+                <User className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
                 <span className="hidden sm:inline truncate max-w-32.5">
                   {user.role === 'admin' ? `Admin: ${user.first_name}` : `${user.first_name} ${user.last_name}`}
                 </span>
@@ -151,17 +153,10 @@ export const Navbar = () => {
               <span>{t('nav_logout')}</span>
             </Button>
           </div>
-        ) : (
-          <Button
-            asChild
-            className="cursor-pointer rounded-full bg-emerald-600 hover:bg-emerald-700 text-white! shadow-sm shadow-emerald-600/30 h-10 px-6 font-semibold"
-          >
-            <Link to="/auth" className="text-white! font-semibold">{t('nav_login')}</Link>
-          </Button>
         )}
       </div>
 
-      <Button
+      {isAuthenticated && user && <Button
         type="button"
         variant="outline"
         size="icon"
@@ -171,9 +166,9 @@ export const Navbar = () => {
         onClick={() => setMenuOpen((open) => !open)}
       >
         {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-      </Button>
+      </Button>}
 
-      {menuOpen && (
+      {menuOpen && isAuthenticated && user && (
         <nav className="absolute left-0 right-0 top-full flex flex-col gap-2 border-b border-border bg-card p-4 shadow-lg md:hidden">
           {isAuthenticated && user?.role === 'admin' ? (
             <>
@@ -188,16 +183,10 @@ export const Navbar = () => {
             </>
           ) : null}
           <Link className="rounded-md px-3 py-2 hover:bg-muted" to="/settings" onClick={() => setMenuOpen(false)}>{t('nav_settings')}</Link>
-          {isAuthenticated && user ? (
-            <>
-              <Link className="rounded-md px-3 py-2 hover:bg-muted" to={user.role === 'admin' ? '/admin' : '/settings?tab=profile'} onClick={() => setMenuOpen(false)}>
-                {user.role === 'admin' ? `Admin: ${user.first_name}` : 'Uredi profil'}
-              </Link>
-              <button className="rounded-md px-3 py-2 text-left text-rose-600 hover:bg-rose-50" onClick={handleLogout}>{t('nav_logout')}</button>
-            </>
-          ) : (
-            <Link className="rounded-md px-3 py-2 font-semibold text-emerald-700 hover:bg-emerald-50" to="/auth" onClick={() => setMenuOpen(false)}>{t('nav_login')}</Link>
-          )}
+          <Link className="rounded-md px-3 py-2 hover:bg-muted" to={user.role === 'admin' ? '/admin' : '/settings?tab=profile'} onClick={() => setMenuOpen(false)}>
+            {user.role === 'admin' ? `Admin: ${user.first_name}` : 'Uredi profil'}
+          </Link>
+          <button className="rounded-md px-3 py-2 text-left text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40" onClick={handleLogout}>{t('nav_logout')}</button>
         </nav>
       )}
     </header>

@@ -4,60 +4,67 @@ import { useAuth } from '@/hooks/useAuth';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { GroupCard } from '@/components/GroupCard';
+import { GroupCard, type GroupChoice } from '@/components/GroupCard';
+import { NextStepsCard } from '@/components/NextStepsCard';
+import type { MarchStatus } from '@/api/participation';
 import { MarsMiraLogo } from '@/components/MarsMiraLogo';
 import { EventRegistrationCard } from '@/components/EventRegistrationCard';
 import { MapPin, Route, ShieldCheck, UserCheck, LogOut, Pencil } from 'lucide-react';
+import { getCountryName } from '@/lib/countries';
 
 export const DashboardPage = () => {
   const { user, logout } = useAuth();
   const [isEventRegistered, setIsEventRegistered] = useState<boolean | null>(null);
+  const [groupChoice, setGroupChoice] = useState<GroupChoice | null>(null);
+  const [marchStatus, setMarchStatus] = useState<MarchStatus | null>(null);
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-10 sm:py-12 space-y-8 lg:space-y-10">
-      {/* Welcome Banner Card */}
-      <Card className="border-emerald-200/60 bg-linear-to-br from-emerald-50/80 via-card to-card shadow-md rounded-3xl p-6 sm:p-8 lg:p-10 [--card-spacing:0]">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
-            <MarsMiraLogo className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl shadow-sm border border-border/40 shrink-0" />
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold shadow-xs">
-                  <UserCheck className="h-3.5 w-3.5" />
-                  <span>Učesnički profil</span>
-                </Badge>
-                <Badge variant="outline" className="border-emerald-200 text-emerald-800 bg-emerald-50/70 rounded-full px-3.5 py-1 text-xs font-medium">
-                  Marš Mira 2026
-                </Badge>
-              </div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-foreground">
-                Dobrodošli, {user?.first_name} {user?.last_name}!
-              </h1>
-              <p className="text-sm sm:text-base text-muted-foreground max-w-2xl leading-relaxed">
-                Vaš nalog je uspješno kreiran. Ovdje možete upravljati svojim timom, pregledati lične podatke i pratiti trasu marša.
-              </p>
+    <div className="w-full max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-10 sm:py-12 space-y-6 lg:space-y-8">
+      {/* Pozdrav */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <MarsMiraLogo className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl shadow-sm border border-border/40 shrink-0" />
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white gap-1.5 rounded-full px-3 py-0.5 text-xs font-semibold">
+                <UserCheck className="h-3.5 w-3.5" />
+                <span>Učesnički profil</span>
+              </Badge>
+              <Badge variant="outline" className="border-emerald-200 text-emerald-800 bg-emerald-50/70 rounded-full px-3 py-0.5 text-xs font-medium">
+                Marš Mira 2026
+              </Badge>
             </div>
-          </div>
-
-          <div className="flex items-center gap-3 self-start lg:self-center shrink-0">
-            <Button
-              variant="outline"
-              onClick={logout}
-              className="rounded-full cursor-pointer hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 h-10 px-5 text-sm font-semibold transition-colors"
-            >
-              <LogOut className="h-4 w-4 mr-2" />
-              <span>Odjava sa profila</span>
-            </Button>
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
+              Dobrodošli, {user?.first_name}!
+            </h1>
           </div>
         </div>
-      </Card>
+        <Button
+          variant="outline"
+          onClick={logout}
+          className="self-start sm:self-center rounded-full cursor-pointer hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 h-10 px-5 text-sm font-semibold transition-colors"
+        >
+          <LogOut className="h-4 w-4 mr-2" />
+          <span>Odjava</span>
+        </Button>
+      </div>
 
-      <EventRegistrationCard onRegistrationStatusChange={setIsEventRegistered} />
+      {/* Korak 1 je na vrhu: bez prijave na događaj ništa drugo ne radi */}
+      <EventRegistrationCard
+        onRegistrationStatusChange={setIsEventRegistered}
+        onMarchStatusChange={setMarchStatus}
+      />
+
+      <NextStepsCard
+        isEventRegistered={isEventRegistered}
+        groupChoice={groupChoice}
+        marchStatus={marchStatus}
+      />
 
       {/* Grid: 3 Feature Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
         {/* Card 1: Team & Group */}
-        <GroupCard isEventRegistered={isEventRegistered} />
+        <GroupCard isEventRegistered={isEventRegistered} onChoiceChange={setGroupChoice} />
 
         {/* Card 2: Profile Details */}
         <Card className="flex flex-col justify-between shadow-sm border-border hover:shadow-md transition-shadow rounded-3xl p-6 sm:p-8 [--card-spacing:0] space-y-6">
@@ -81,7 +88,7 @@ export const DashboardPage = () => {
               </div>
               <div className="flex justify-between items-center py-2.5 border-b border-border/60">
                 <span className="text-muted-foreground font-medium">Prebivalište:</span>
-                <span className="font-semibold text-foreground">{user?.city}, {user?.country}</span>
+                <span className="font-semibold text-foreground">{user?.city}, {getCountryName(user?.country)}</span>
               </div>
               <div className="flex justify-between items-center py-2.5 border-b border-border/60">
                 <span className="text-muted-foreground font-medium">Uloga:</span>

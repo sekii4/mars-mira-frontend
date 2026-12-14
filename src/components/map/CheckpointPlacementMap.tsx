@@ -207,7 +207,7 @@ export const CheckpointPlacementMap = ({
   }, [focus]);
 
   return (
-    <div className={`relative ${className} overflow-hidden rounded-3xl border border-border/80 shadow-md bg-muted/20`}>
+    <div className={`map-dark-ui isolate relative ${className} overflow-hidden rounded-3xl border border-neutral-800 shadow-md bg-neutral-950`}>
       <div ref={containerRef} className="h-full w-full z-0" />
     </div>
   );

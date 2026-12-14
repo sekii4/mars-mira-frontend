@@ -1,21 +1,31 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   getParticipationStatus,
   startMarch,
   finishMarch,
   type MarchStatus,
 } from '@/api/participation';
-import { useGeolocation, type LatLng } from '@/hooks/useGeolocation';
+import { useGeolocation, type GeoFix } from '@/hooks/useGeolocation';
 import { getApiErrorMessage } from '@/api/errors';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Link } from 'react-router-dom';
-import { Play, Square, CheckCircle2, Loader2, AlertCircle, Navigation } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Play, Square, CheckCircle2, Loader2, AlertCircle, Navigation, ShieldCheck, Users, Settings } from 'lucide-react';
 
 interface StartFinishButtonProps {
   // Roditelj (RouteMapPage) ovim prati status i vlastitu GPS poziciju, da ih proslijedi na mapu.
   onStatusChange?: (status: MarchStatus) => void;
-  onPositionChange?: (position: LatLng | null) => void;
+  onPositionChange?: (position: GeoFix | null) => void;
+  onGpsErrorChange?: (error: string | null) => void;
 }
 
 const STATUS_LABEL: Record<MarchStatus, string> = {
@@ -24,12 +34,16 @@ const STATUS_LABEL: Record<MarchStatus, string> = {
   finished: 'Marš je završen',
 };
 
-export const StartFinishButton = ({ onStatusChange, onPositionChange }: StartFinishButtonProps) => {
+export const StartFinishButton = ({ onStatusChange, onPositionChange, onGpsErrorChange }: StartFinishButtonProps) => {
   const [status, setStatus] = useState<MarchStatus>('registered');
   const [isLoading, setIsLoading] = useState(true);
   const [isEventRegistered, setIsEventRegistered] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  // Prije starta uvijek objašnjavamo ko vidi lokaciju; start se ionako radi jednom po događaju.
+  const [isLocationNoticeOpen, setIsLocationNoticeOpen] = useState(false);
+  const { user } = useAuth();
+  const groupSharingOn = user?.location_sharing !== false;
 
   useEffect(() => {
     const loadStatus = async () => {
@@ -46,17 +60,32 @@ export const StartFinishButton = ({ onStatusChange, onPositionChange }: StartFin
     loadStatus();
   }, []);
 
+  // Roditelja obavještavamo samo kad se status stvarno promijeni, ne na svaki novi callback.
+  const onStatusChangeRef = useRef(onStatusChange);
+  const onPositionChangeRef = useRef(onPositionChange);
+  const onGpsErrorChangeRef = useRef(onGpsErrorChange);
   useEffect(() => {
-    onStatusChange?.(status);
-  }, [status, onStatusChange]);
+    onStatusChangeRef.current = onStatusChange;
+    onPositionChangeRef.current = onPositionChange;
+    onGpsErrorChangeRef.current = onGpsErrorChange;
+  });
+
+  useEffect(() => {
+    onStatusChangeRef.current?.(status);
+  }, [status]);
 
   const { position, error: gpsError } = useGeolocation(status === 'active');
 
   useEffect(() => {
-    onPositionChange?.(position);
-  }, [position, onPositionChange]);
+    onPositionChangeRef.current?.(position);
+  }, [position]);
+
+  useEffect(() => {
+    onGpsErrorChangeRef.current?.(gpsError);
+  }, [gpsError]);
 
   const handleStart = async () => {
+    setIsLocationNoticeOpen(false);
     setErrorMessage('');
     setIsSubmitting(true);
     try {
@@ -123,7 +152,7 @@ export const StartFinishButton = ({ onStatusChange, onPositionChange }: StartFin
         {isEventRegistered && status === 'registered' && (
           <Button
             type="button"
-            onClick={handleStart}
+            onClick={() => setIsLocationNoticeOpen(true)}
             disabled={isSubmitting}
             className="rounded-full cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-10 px-6 gap-2 shadow-sm shadow-emerald-600/25"
           >
@@ -159,6 +188,62 @@ export const StartFinishButton = ({ onStatusChange, onPositionChange }: StartFin
           <span>{errorMessage || gpsError}</span>
         </div>
       )}
+
+      <Dialog open={isLocationNoticeOpen} onOpenChange={setIsLocationNoticeOpen}>
+        <DialogContent className="sm:max-w-md p-6 sm:p-8 rounded-3xl space-y-4">
+          <DialogHeader className="space-y-2">
+            <DialogTitle className="text-xl sm:text-2xl font-black">Prije starta: ko vidi vašu lokaciju</DialogTitle>
+            <DialogDescription className="text-sm leading-relaxed">
+              Dok je marš u toku, aplikacija šalje vašu GPS lokaciju. Preglednik će vas pitati za dozvolu.
+            </DialogDescription>
+          </DialogHeader>
+
+          <ul className="space-y-3 text-sm">
+            <li className="flex items-start gap-3">
+              <ShieldCheck className="h-4 w-4 mt-0.5 shrink-0 text-emerald-600" />
+              <span>
+                <strong>Organizator</strong> vidi vašu lokaciju tokom marša, radi vaše sigurnosti (punktovi, hitna pomoć, GSS).
+              </span>
+            </li>
+            <li className="flex items-start gap-3">
+              <Users className="h-4 w-4 mt-0.5 shrink-0 text-emerald-600" />
+              <span>
+                <strong>Članovi vaše grupe</strong>{' '}
+                {groupSharingOn
+                  ? 'vide vašu lokaciju na mapi, jer je dijeljenje u grupi uključeno.'
+                  : 'ne vide vašu lokaciju, jer je dijeljenje u grupi isključeno.'}
+              </span>
+            </li>
+            <li className="flex items-start gap-3">
+              <Square className="h-4 w-4 mt-0.5 shrink-0 text-emerald-600" />
+              <span>Slanje lokacije prestaje kad pritisnete „Završi marš”. Lokacija se ne dijeli s trećim stranama.</span>
+            </li>
+          </ul>
+
+          <Link
+            to="/settings"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800 underline underline-offset-4"
+          >
+            <Settings className="h-3.5 w-3.5" />
+            Promijeni dijeljenje lokacije u postavkama
+          </Link>
+
+          <DialogFooter className="gap-2 sm:gap-3 pt-2">
+            <Button type="button" variant="outline" onClick={() => setIsLocationNoticeOpen(false)} className="rounded-full">
+              Odustani
+            </Button>
+            <Button
+              type="button"
+              onClick={() => void handleStart()}
+              disabled={isSubmitting}
+              className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2"
+            >
+              {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+              Razumijem, pokreni marš
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
