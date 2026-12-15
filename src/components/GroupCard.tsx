@@ -150,11 +150,11 @@ export const GroupCard = ({ isEventRegistered, onChoiceChange }: GroupCardProps)
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-xl font-bold text-foreground">{group.name}</h3>
-                  {group.is_owner && (
+                  {/* {group.is_owner && (
                     <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white rounded-full px-3 py-0.5 text-xs font-semibold">
                       Vođa grupe
                     </Badge>
-                  )}
+                  )} */}
                 </div>
                 <p className="text-sm text-muted-foreground leading-relaxed mt-2">
                   Podijelite kod da se ostali učesnici mogu pridružiti vašoj grupi.

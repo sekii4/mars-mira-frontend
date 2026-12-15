@@ -133,14 +133,6 @@ export const AdminDashboardPage = () => {
               <RefreshCw className={`h-3.5 w-3.5 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
               <span>Osvježi</span>
             </Button>
-            <Button
-              variant="outline"
-              onClick={logout}
-              className="rounded-full cursor-pointer hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 h-10 px-5 text-sm font-semibold transition-colors"
-            >
-              <LogOut className="h-4 w-4 mr-2" />
-              <span>Odjava</span>
-            </Button>
           </div>
         </div>
       </Card>
