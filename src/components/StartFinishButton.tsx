@@ -19,7 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Play, Square, CheckCircle2, Loader2, AlertCircle, Navigation, ShieldCheck, Users, Settings } from 'lucide-react';
+import { Play, Square, Loader2, AlertCircle, Navigation, ShieldCheck, Users, Settings } from 'lucide-react';
 
 interface StartFinishButtonProps {
   // Roditelj (RouteMapPage) ovim prati status i vlastitu GPS poziciju, da ih proslijedi na mapu.
@@ -29,9 +29,9 @@ interface StartFinishButtonProps {
 }
 
 const STATUS_LABEL: Record<MarchStatus, string> = {
-  registered: 'Marš nije pokrenut',
-  active: 'Marš je u toku',
-  finished: 'Marš je završen',
+  registered: 'Marš mira nije započet',
+  active: 'Marš mira je u toku',
+  finished: 'Marš mira je završen',
 };
 
 export const StartFinishButton = ({ onStatusChange, onPositionChange, onGpsErrorChange }: StartFinishButtonProps) => {
@@ -122,68 +122,66 @@ export const StartFinishButton = ({ onStatusChange, onPositionChange, onGpsError
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex w-full flex-col gap-3">
       {!isEventRegistered && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
           Za pokretanje marša prvo se prijavite na događaj na <Link to="/dashboard" className="font-bold underline underline-offset-2">početnoj stranici</Link>.
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-3">
-        {isEventRegistered && <Badge
-          className={`rounded-full px-3.5 py-1 text-xs font-semibold ${
-            status === 'active'
-              ? 'bg-emerald-600 hover:bg-emerald-600 text-white'
-              : status === 'finished'
-              ? 'bg-amber-100 text-amber-800 border-amber-300'
-              : 'bg-muted text-muted-foreground border-border'
-          }`}
-          variant={status === 'registered' ? 'outline' : 'default'}
-        >
-          {STATUS_LABEL[status]}
-        </Badge>}
 
-        {status === 'active' && (
-          <span className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
-            <Navigation className="h-3.5 w-3.5 animate-pulse" />
-            {position ? 'GPS aktivan' : 'Traženje GPS signala...'}
-          </span>
-        )}
-
-        {isEventRegistered && status === 'registered' && (
-          <Button
-            type="button"
-            onClick={() => setIsLocationNoticeOpen(true)}
-            disabled={isSubmitting}
-            className="rounded-full cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-10 px-6 gap-2 shadow-sm shadow-emerald-600/25"
-          >
-            {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-            <span>Pokreni marš</span>
-          </Button>
-        )}
-
-        {status === 'active' && (
-          <Button
-            type="button"
-            onClick={handleFinish}
-            disabled={isSubmitting}
+      {/* Status iznad dugmeta: mirne boje, jedina jaka boja je samo dugme */}
+      {isEventRegistered && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <Badge
             variant="outline"
-            className="rounded-full cursor-pointer border-rose-200 text-rose-700 hover:bg-rose-50 font-bold h-10 px-6 gap-2"
+            className={`rounded-full px-3 py-0.5 text-xs font-semibold ${
+              status === 'active'
+                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                : 'border-border bg-muted text-muted-foreground'
+            }`}
           >
-            {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Square className="h-4 w-4" />}
-            <span>Završi marš</span>
-          </Button>
-        )}
+            {STATUS_LABEL[status]}
+          </Badge>
 
-        {status === 'finished' && (
-          <span className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700">
-            <CheckCircle2 className="h-4 w-4" />
-            Čestitamo na završetku!
-          </span>
-        )}
-      </div>
+          {status === 'active' && (
+            <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <Navigation className="h-3.5 w-3.5 animate-pulse text-emerald-600 dark:text-emerald-400" />
+              {position ? 'GPS aktivan' : 'Traženje GPS signala...'}
+            </span>
+          )}
+        </div>
+      )}
+
+      {isEventRegistered && status === 'registered' && (
+        <Button
+          type="button"
+          onClick={() => setIsLocationNoticeOpen(true)}
+          disabled={isSubmitting}
+          className="h-12 w-full cursor-pointer gap-2 rounded-full bg-emerald-600 px-6 text-base font-bold text-white hover:bg-emerald-700"
+        >
+          {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+          <span>Pokreni</span>
+        </Button>
+      )}
+
+      {status === 'active' && (
+        <Button
+          type="button"
+          onClick={handleFinish}
+          disabled={isSubmitting}
+          className="h-12 w-full cursor-pointer gap-2 rounded-full bg-rose-600 px-6 text-base font-bold text-white hover:bg-rose-700"
+        >
+          {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Square className="h-4 w-4" />}
+          <span>Završi</span>
+        </Button>
+      )}
+
+      {status === 'finished' && (
+        <p className="text-sm text-muted-foreground">Hvala vam na ućešću.</p>
+      )}
 
       {(errorMessage || gpsError) && (
-        <div className="flex items-start gap-2 text-xs font-semibold text-rose-700">
+        <div className="flex items-start gap-2 text-xs font-semibold text-rose-700 dark:text-rose-300">
           <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
           <span>{errorMessage || gpsError}</span>
         </div>
@@ -216,7 +214,7 @@ export const StartFinishButton = ({ onStatusChange, onPositionChange, onGpsError
             </li>
             <li className="flex items-start gap-3">
               <Square className="h-4 w-4 mt-0.5 shrink-0 text-emerald-600" />
-              <span>Slanje lokacije prestaje kad pritisnete „Završi marš”. Lokacija se ne dijeli s trećim stranama.</span>
+              <span>Slanje lokacije prestaje kad pritisnete "Završi". Lokacija se ne dijeli s trećim licima.</span>
             </li>
           </ul>
 
@@ -239,7 +237,7 @@ export const StartFinishButton = ({ onStatusChange, onPositionChange, onGpsError
               className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2"
             >
               {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-              Razumijem, pokreni marš
+              Razumijem, pokreni
             </Button>
           </DialogFooter>
         </DialogContent>

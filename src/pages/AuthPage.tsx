@@ -9,6 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { MarsMiraLogo } from '@/components/MarsMiraLogo';
 import { CountrySelect } from '@/components/CountrySelect';
+import { PasswordInput } from '@/components/PasswordInput';
 import {
   Dialog,
   DialogContent,
@@ -219,10 +220,10 @@ export const AuthPage = () => {
                       Zaboravili ste lozinku?
                     </button>
                   </div>
-                  <Input
+                  <PasswordInput
                     id="login-password"
-                    type="password"
                     required
+                    autoComplete="current-password"
                     placeholder="••••••••"
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
@@ -331,9 +332,8 @@ export const AuthPage = () => {
                     <Label htmlFor="reg-password" className="text-xs sm:text-sm font-semibold text-foreground/90 block">
                       Lozinka *
                     </Label>
-                    <Input
+                    <PasswordInput
                       id="reg-password"
-                      type="password"
                       required
                       minLength={MIN_PASSWORD_LENGTH}
                       autoComplete="new-password"
@@ -348,9 +348,10 @@ export const AuthPage = () => {
                     <Label htmlFor="reg-confirm-password" className="text-xs sm:text-sm font-semibold text-foreground/90 block">
                       Potvrda lozinke *
                     </Label>
-                    <Input
+                    <PasswordInput
                       id="reg-confirm-password"
-                      type="password"
+                      showLabel="Prikaži potvrdu lozinke"
+                      hideLabel="Sakrij potvrdu lozinke"
                       required
                       autoComplete="new-password"
                       placeholder="••••••••"

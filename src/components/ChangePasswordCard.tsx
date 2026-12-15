@@ -3,13 +3,16 @@ import { changePassword } from '@/api/participant';
 import { getApiErrorMessage } from '@/api/errors';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/PasswordInput';
 import { Label } from '@/components/ui/label';
 import { MIN_PASSWORD_LENGTH } from '@/lib/password';
 import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 
 export const ChangePasswordCard = ({ language = 'bs' }: { language?: 'bs' | 'en' }) => {
   const bs = language === 'bs';
+  const eyeLabels = bs
+    ? { showLabel: 'Prikaži lozinku', hideLabel: 'Sakrij lozinku' }
+    : { showLabel: 'Show password', hideLabel: 'Hide password' };
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -76,16 +79,16 @@ export const ChangePasswordCard = ({ language = 'bs' }: { language?: 'bs' | 'en'
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="current-password" className="text-sm font-semibold text-foreground/90 block">{bs ? 'Trenutna lozinka' : 'Current password'}</Label>
-          <Input id="current-password" type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="h-12 rounded-xl px-4" />
+          <PasswordInput {...eyeLabels} id="current-password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="h-12 rounded-xl px-4" />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="new-password" className="text-sm font-semibold text-foreground/90 block">{bs ? 'Nova lozinka' : 'New password'}</Label>
-            <Input id="new-password" type="password" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="h-12 rounded-xl px-4" />
+            <PasswordInput {...eyeLabels} id="new-password" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="h-12 rounded-xl px-4" />
           </div>
           <div className="space-y-2">
             <Label htmlFor="confirm-new-password" className="text-sm font-semibold text-foreground/90 block">{bs ? 'Potvrda nove lozinke' : 'Confirm new password'}</Label>
-            <Input id="confirm-new-password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="h-12 rounded-xl px-4" />
+            <PasswordInput {...eyeLabels} id="confirm-new-password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="h-12 rounded-xl px-4" />
           </div>
         </div>
         <Button type="submit" variant="outline" disabled={isSubmitting} className="w-full h-12 rounded-full cursor-pointer font-bold gap-2">

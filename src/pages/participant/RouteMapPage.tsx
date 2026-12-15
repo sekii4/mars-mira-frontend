@@ -22,7 +22,6 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import {
   MapPin,
-  Route,
   Tent,
   Droplets,
   HeartPulse,
@@ -196,54 +195,49 @@ export const RouteMapPage = () => {
 
   return (
     <div className="w-full max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 py-6 sm:py-8 space-y-6">
-      {/* Top Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-linear-to-r from-emerald-900 via-emerald-800 to-teal-900 text-white p-6 sm:p-8 rounded-3xl shadow-lg relative overflow-hidden">
-        <div className="space-y-2 z-10">
-          <div className="flex items-center gap-2">
-            <Badge className="bg-emerald-500/20 text-emerald-200 border-emerald-400/30 backdrop-blur-md rounded-full px-3 py-0.5 text-xs font-semibold">
-              <Route className="h-3 w-3 mr-1.5" />
-              <span>Interaktivna Leaflet Mapa</span>
-            </Badge>
-            <span className="text-xs text-emerald-200/80 font-medium">8. – 10. juli 2026.</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight">Trasa Marša Mira</h1>
-          <p className="text-sm text-emerald-100/80 max-w-2xl leading-relaxed">
+      {/* Top Header: opis trase lijevo, Start/Stop desno kao glavna akcija */}
+      <section className="grid gap-6 rounded-3xl border border-border bg-card p-6 shadow-xs sm:p-8 md:grid-cols-[minmax(0,1fr)_18rem] md:items-center md:gap-10">
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-muted-foreground">8. – 10. juli 2026.</p>
+          <h1 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">Trasa Marša Mira</h1>
+          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
             Historijska trasa duga ~100 kilometara od Nezuka do Memorijalnog centra Potočari podijeljena u tri etape sa označenim punktovima.
           </p>
-          <div className="pt-1">
-            <StartFinishButton
-              key={statusKey}
-              onStatusChange={handleStatusChange}
-              onPositionChange={setOwnLocation}
-              onGpsErrorChange={setGpsError}
-            />
-            {isMobile && marchStatus === 'active' && isLiveMinimized && (
-              <Button
-                type="button"
-                onClick={() => setIsLiveMinimized(false)}
-                className="mt-3 rounded-full bg-orange-500 hover:bg-orange-600 text-white font-bold gap-2"
-              >
-                <Navigation className="h-4 w-4" />
-                Mapa preko cijelog ekrana
-              </Button>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-sm text-muted-foreground">
+            <span>
+              <span className="font-semibold text-foreground">~100 km</span> ukupna dužina
+            </span>
+            {checkpoints.length > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>
+                  <span className="font-semibold text-foreground">{checkpoints.length}</span> punktova
+                </span>
+              </>
             )}
-          </div>
+          </p>
         </div>
 
-        <div className="flex items-center gap-3 z-10 self-start md:self-center shrink-0">
-          <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-3 px-4 text-center">
-            <div className="text-xl sm:text-2xl font-black text-white">~100 km</div>
-            <div className="text-[11px] text-emerald-200 font-semibold uppercase">Ukupna dužina</div>
-          </div>
-          <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-3 px-4 text-center">
-            <div className="text-xl sm:text-2xl font-black text-white">15</div>
-            <div className="text-[11px] text-emerald-200 font-semibold uppercase">Punktova</div>
-          </div>
+        <div className="w-full space-y-3 md:border-l md:border-border md:pl-8">
+          <StartFinishButton
+            key={statusKey}
+            onStatusChange={handleStatusChange}
+            onPositionChange={setOwnLocation}
+            onGpsErrorChange={setGpsError}
+          />
+          {isMobile && marchStatus === 'active' && isLiveMinimized && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsLiveMinimized(false)}
+              className="h-11 w-full gap-2 rounded-full font-semibold"
+            >
+              <Navigation className="h-4 w-4" />
+              Mapa preko cijelog ekrana
+            </Button>
+          )}
         </div>
-
-        {/* Decorative background circle */}
-        <div className="absolute -right-12 -bottom-12 w-64 h-64 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
-      </div>
+      </section>
 
       {/* Check-in Notification Banner */}
       {checkInNotice && (
@@ -261,7 +255,7 @@ export const RouteMapPage = () => {
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-foreground">Vaš napredak na maršu</h2>
+              <h2 className="text-base sm:text-lg font-bold text-foreground">Vaš napredak</h2>
               <p className="text-xs text-muted-foreground">
                 Zabilježeno {progress?.visitedCheckpoints ?? 0} od {checkpoints.length || 15} punktova ({progress?.progressPercentage ?? 0}%)
               </p>

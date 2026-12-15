@@ -34,7 +34,6 @@ import {
   MapPin,
   Check,
   Lock,
-  Download,
   Info,
   CheckCircle2,
   AlertCircle,
@@ -170,35 +169,6 @@ export const SettingsPage = () => {
     }
   };
 
-  const handleDownloadUserData = () => {
-    const exportData = {
-      user: {
-        uid: user?.uid,
-        first_name: user?.first_name,
-        last_name: user?.last_name,
-        email: user?.email,
-        role: user?.role,
-        country: user?.country,
-        city: user?.city,
-      },
-      preferences: {
-        theme,
-        language,
-        location_sharing: locationSharing,
-      },
-      exported_at: new Date().toISOString(),
-      platform: 'Marš Mira Srebrenica',
-    };
-
-    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `mars-mira-podaci-${user?.uid || 'korisnik'}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
   return (
     <div className="w-full max-w-4xl mx-auto px-4 sm:px-8 py-8 sm:py-12 space-y-8">
       {/* Navigation & Header */}
@@ -239,11 +209,11 @@ export const SettingsPage = () => {
               {t('settings_title')}
             </h1>
           </div>
-          {user && (
+          {/* {user && (
             <Badge variant="outline" className="ml-auto rounded-full border-emerald-300 text-emerald-700 dark:text-emerald-300 px-3 py-1 font-semibold">
               {user.role === 'admin' ? 'Administrator' : language === 'bs' ? 'Učesnik' : 'Participant'}
             </Badge>
-          )}
+          )} */}
         </div>
         <p className="text-sm text-muted-foreground leading-relaxed pl-13">
           {t('settings_subtitle')}
@@ -828,15 +798,6 @@ export const SettingsPage = () => {
           </div>
 
           <DialogFooter className="flex-col sm:flex-row gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleDownloadUserData}
-              className="rounded-full gap-2 font-semibold text-xs h-9 cursor-pointer"
-            >
-              <Download className="h-3.5 w-3.5 text-emerald-600" />
-              <span>{t('privacy_download_json')}</span>
-            </Button>
             <DialogClose asChild>
               <Button size="sm" className="rounded-full font-semibold text-xs h-9 bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">
                 {t('privacy_close')}
