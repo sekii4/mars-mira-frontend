@@ -84,8 +84,8 @@ export const dictionary: Translations = {
   },
   privacy_data_export_title: { bs: 'Pregled prikupljenih podataka', en: 'Your Data Summary' },
   privacy_data_export_desc: {
-    bs: 'Možete pregledati ili preuzeti sažetak podataka evidentiranih uz vaš nalog.',
-    en: 'You can review or download a summary of data associated with your account.',
+    bs: 'Možete pregledati sažetak podataka evidentiranih uz vaš nalog.',
+    en: 'You can review a summary of data associated with your account.',
   },
   privacy_data_export_btn: { bs: 'Pregledaj moje podatke', en: 'View My Data' },
   privacy_data_modal_title: { bs: 'Sažetak ličnih podataka', en: 'Personal Data Summary' },
@@ -94,5 +94,4 @@ export const dictionary: Translations = {
     en: 'Overview of information stored in your Marš Mira account.',
   },
   privacy_close: { bs: 'Zatvori', en: 'Close' },
-  privacy_download_json: { bs: 'Preuzmi JSON', en: 'Download JSON' },
 };

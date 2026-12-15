@@ -9,7 +9,7 @@ import { NextStepsCard } from '@/components/NextStepsCard';
 import type { MarchStatus } from '@/api/participation';
 import { MarsMiraLogo } from '@/components/MarsMiraLogo';
 import { EventRegistrationCard } from '@/components/EventRegistrationCard';
-import { MapPin, Route, ShieldCheck, UserCheck, LogOut, Pencil } from 'lucide-react';
+import { MapPin, Route, ShieldCheck, LogOut, Pencil } from 'lucide-react';
 import { getCountryName } from '@/lib/countries';
 
 export const DashboardPage = () => {
@@ -26,13 +26,13 @@ export const DashboardPage = () => {
           <MarsMiraLogo className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl shadow-sm border border-border/40 shrink-0" />
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white gap-1.5 rounded-full px-3 py-0.5 text-xs font-semibold">
+              {/* <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white gap-1.5 rounded-full px-3 py-0.5 text-xs font-semibold">
                 <UserCheck className="h-3.5 w-3.5" />
                 <span>Učesnički profil</span>
               </Badge>
               <Badge variant="outline" className="border-emerald-200 text-emerald-800 bg-emerald-50/70 rounded-full px-3 py-0.5 text-xs font-medium">
                 Marš Mira 2026
-              </Badge>
+              </Badge> */}
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
               Dobrodošli, {user?.first_name}!
@@ -96,12 +96,6 @@ export const DashboardPage = () => {
                   {user?.role}
                 </Badge>
               </div>
-              <div className="flex justify-between items-center py-2.5">
-                <span className="text-muted-foreground font-medium">Status naloga:</span>
-                <span className="font-bold text-emerald-700 flex items-center gap-1.5">
-                  Aktivan <span className="text-xs">✓</span>
-                </span>
-              </div>
             </div>
 
             <Button asChild variant="outline" className="w-full h-11 rounded-full cursor-pointer font-semibold gap-2">
@@ -110,11 +104,6 @@ export const DashboardPage = () => {
                 <span>Uredi profil</span>
               </Link>
             </Button>
-          </div>
-
-          <div className="pt-3 border-t border-border/50 text-xs text-muted-foreground flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-emerald-600 shrink-0" />
-            <span>Podaci se koriste za sigurnosne i logističke spiskove.</span>
           </div>
         </Card>
 
@@ -158,11 +147,6 @@ export const DashboardPage = () => {
                 <span>Otvori interaktivnu mapu</span>
               </Link>
             </Button>
-          </div>
-
-          <div className="pt-3 border-t border-border/50 text-xs text-muted-foreground flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-            <span>Cilj marša je Memorijalni centar Potočari 10. jula.</span>
           </div>
         </Card>
       </div>

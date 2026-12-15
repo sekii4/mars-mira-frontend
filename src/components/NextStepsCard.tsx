@@ -39,8 +39,8 @@ export const NextStepsCard = ({ isEventRegistered, groupChoice, marchStatus }: N
       state: !registered ? 'upcoming' : groupDone ? 'done' : 'current',
     },
     {
-      title: 'Na dan marša pokrenite praćenje',
-      description: 'Na mapi rute pritisnite „Pokreni marš” kad krenete. Prije toga ćemo objasniti ko vidi vašu lokaciju.',
+      title: 'Pokrenite praćenje',
+      description: 'Na mapi rute pritisnite „Pokreni" kad krenete.',
       note: marchStatus === 'active' ? 'Marš je u toku' : undefined,
       state: marchStatus === 'finished' ? 'done' : registered && groupDone ? 'current' : 'upcoming',
       action: registered ? { label: marchStatus === 'active' ? 'Otvori mapu' : 'Pogledaj mapu', to: '/map' } : undefined,
