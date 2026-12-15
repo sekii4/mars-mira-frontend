@@ -39,14 +39,14 @@ export const DashboardPage = () => {
             </h1>
           </div>
         </div>
-        <Button
+        {/* <Button
           variant="outline"
           onClick={logout}
           className="self-start sm:self-center rounded-full cursor-pointer hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 h-10 px-5 text-sm font-semibold transition-colors"
         >
           <LogOut className="h-4 w-4 mr-2" />
           <span>Odjava</span>
-        </Button>
+        </Button> */}
       </div>
 
       {/* Korak 1 je na vrhu: bez prijave na događaj ništa drugo ne radi */}

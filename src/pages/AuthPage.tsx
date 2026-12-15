@@ -146,17 +146,17 @@ export const AuthPage = () => {
       <Card className="w-full max-w-md shadow-xl border-border/80 bg-card rounded-3xl p-6 sm:p-8 space-y-5">
         <div className="text-center flex flex-col items-center gap-2">
           <MarsMiraLogo className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl shadow-xs border border-border/40" />
-          <Badge variant="outline" className="px-3 py-0.5 gap-1.5 rounded-full border-emerald-300 bg-emerald-50 text-emerald-800 text-[11px] font-semibold shadow-xs">
+          {/* <Badge variant="outline" className="px-3 py-0.5 gap-1.5 rounded-full border-emerald-300 bg-emerald-50 text-emerald-800 text-[11px] font-semibold shadow-xs">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
             <span>Zvanični portal Marša Mira</span>
-          </Badge>
+          </Badge> */}
           <div className="space-y-0.5 mt-0.5">
             <CardTitle className="text-2xl font-black tracking-tight text-foreground">
               {activeTab === 'login' ? 'Dobrodošli nazad' : 'Registracija učesnika'}
             </CardTitle>
             <CardDescription className="text-xs sm:text-sm text-muted-foreground max-w-xs mx-auto leading-relaxed">
               {activeTab === 'login'
-                ? 'Prijavite se svojim računom za pristup ruti i timu'
+                ? ''
                 : 'Kreirajte svoj lični račun za učešće u Maršu Mira'}
             </CardDescription>
           </div>
