@@ -12,12 +12,11 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { getMyGroup, createGroup, joinGroup, type Group } from '@/api/groups';
+import { getMyGroup, createGroup, joinGroup } from '@/api/groups';
 import { getApiErrorMessage } from '@/api/errors';
 import { useAuth } from '@/hooks/useAuth';
 import { Users, KeyRound, Plus, Copy, Check, Loader2, AlertCircle, Footprints } from 'lucide-react';
-
-export type GroupChoice = 'group' | 'solo' | 'none';
+import type { Group, GroupChoice } from '@/types/group';
 
 // "Putujem sam" je samo izbor u pregledniku: ne mijenja ništa na serveru, a grupi se može pridružiti i kasnije.
 const soloKey = (uid: number | undefined) => `marsmira:travels-solo:${uid ?? 'anon'}`;

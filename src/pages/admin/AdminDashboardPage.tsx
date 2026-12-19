@@ -1,9 +1,8 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import {
   getAdminStatistics,
-  type AdminStatisticsResponse,
 } from '@/api/admin';
 import { getApiErrorMessage } from '@/api/errors';
 import { Card } from '@/components/ui/card';
@@ -13,9 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { MarsMiraLogo } from '@/components/MarsMiraLogo';
 import {
-  ShieldAlert,
   Users,
-  LogOut,
   Layers,
   ArrowRight,
   MapPinned,
@@ -30,12 +27,17 @@ import {
   TrendingUp,
   UserCheck,
   UserMinus,
-  Sparkles,
+  Cake,
+  Baby,
+  UserRound,
 } from 'lucide-react';
 import { getCountryName } from '@/lib/countries';
+import { ColumnChart, HorizontalBarList, StackedBar } from '@/components/admin/StatsCharts';
+import { SERIES_CATEGORICAL } from '@/components/admin/statsColors';
+import type { AdminStatisticsResponse, AgeExtremeParticipant } from '@/types/statistics';
 
 export const AdminDashboardPage = () => {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const [stats, setStats] = useState<AdminStatisticsResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -85,6 +87,8 @@ export const AdminDashboardPage = () => {
   const registeredCount = stats?.by_status.registered || 0;
   const activeCount = stats?.by_status.active || 0;
   const finishedCount = stats?.by_status.finished || 0;
+  const demographics = stats?.demographics;
+  const pctOfTotal = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
 
   return (
     <div className="w-full max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-10 sm:py-12 space-y-8 lg:space-y-10">
@@ -94,25 +98,7 @@ export const AdminDashboardPage = () => {
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
             <MarsMiraLogo className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl shadow-sm border border-border/40 shrink-0" />
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <Badge className="bg-emerald-700 hover:bg-emerald-700 text-white gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold shadow-xs">
-                  <ShieldAlert className="h-3.5 w-3.5" />
-                  <span>Administratorski panel</span>
-                </Badge>
-                <Badge
-                  variant="outline"
-                  className="border-emerald-200 text-emerald-800 bg-emerald-50/70 rounded-full px-3.5 py-1 text-xs font-medium"
-                >
-                  {stats?.event?.name || 'Marš Mira 2026'} • Analitika & Koordinacija
-                </Badge>
-                <Badge
-                  variant="outline"
-                  className="border-blue-200 text-blue-800 bg-blue-50/70 rounded-full px-3.5 py-1 text-xs font-medium gap-1"
-                >
-                  <Sparkles className="h-3 w-3 text-blue-600" />
-                  <span>SQL Agregati uživo</span>
-                </Badge>
-              </div>
+              
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-foreground">
                 Dobrodošli, {user?.first_name} {user?.last_name}!
               </h1>
@@ -335,10 +321,88 @@ export const AdminDashboardPage = () => {
         </Card>
       </div>
 
+      {/* DEMOGRAFIJA: STAROST I SPOL */}
+      {demographics && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <Card className="rounded-3xl border-border p-6 sm:p-8 shadow-xs lg:col-span-2 space-y-6 [--card-spacing:0]">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <div className="h-8 w-8 rounded-xl bg-emerald-100/70 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300 flex items-center justify-center">
+                  <UserRound className="h-4 w-4" />
+                </div>
+                <h3 className="text-lg font-black text-foreground">Starosna struktura</h3>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Broj učesnika po starosnim grupama, prema godištu u {demographics.reference_year}. godini.
+                {demographics.without_birth_year > 0 &&
+                  ` Bez godišta: ${demographics.without_birth_year} (nalozi napravljeni prije uvođenja ovog polja).`}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <AgeTile
+                icon={<Cake className="h-4 w-4" />}
+                title="Najstariji učesnik"
+                person={demographics.oldest}
+              />
+              <AgeTile
+                icon={<Baby className="h-4 w-4" />}
+                title="Najmlađi učesnik"
+                person={demographics.youngest}
+              />
+              <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 space-y-1">
+                <div className="text-xs font-semibold text-muted-foreground">Prosječna starost</div>
+                <div className="text-2xl font-extrabold tracking-tight text-foreground">
+                  {demographics.average_age !== null ? `${demographics.average_age.toFixed(1).replace('.', ',')} god.` : '—'}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {demographics.with_birth_year} {demographics.with_birth_year === 1 ? 'učesnik je naveo' : 'učesnika navelo'} godište
+                </div>
+              </div>
+            </div>
+
+            <ColumnChart
+              ariaLabel="Broj učesnika po starosnim grupama"
+              emptyText="Još nema učesnika s navedenim godištem."
+              data={demographics.by_age_group.map((g) => ({
+                key: g.label,
+                label: g.label,
+                value: g.count,
+                valueLabel: `${g.count} · ${g.percentage}%`,
+              }))}
+              formatTooltip={(d) => `${String(d.label)} god.: ${d.value} ${d.value === 1 ? 'učesnik' : 'učesnika'} (${d.valueLabel?.split(' · ')[1] ?? ''})`}
+            />
+          </Card>
+
+          <Card className="rounded-3xl border-border p-6 sm:p-8 shadow-xs space-y-6 [--card-spacing:0]">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <div className="h-8 w-8 rounded-xl bg-emerald-100/70 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300 flex items-center justify-center">
+                  <Users className="h-4 w-4" />
+                </div>
+                <h3 className="text-lg font-black text-foreground">Spol</h3>
+              </div>
+              <p className="text-xs text-muted-foreground">Udio od ukupnog broja učesnika.</p>
+            </div>
+            <HorizontalBarList
+              ariaLabel="Broj učesnika po spolu"
+              max={total}
+              emptyText="Još nema učesnika."
+              data={demographics.by_gender.map((g) => ({
+                key: g.gender ?? 'unknown',
+                label: g.label,
+                value: g.count,
+                valueLabel: `${g.count} · ${g.percentage}%`,
+              }))}
+            />
+          </Card>
+        </div>
+      )}
+
       {/* DETAILED STATISTICAL MODULES */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* MODULE 1: STATUS DYNAMICS & PARTICIPATION PROGRESS */}
-        <Card className="rounded-3xl border-border p-6 sm:p-8 shadow-xs flex flex-col justify-between space-y-6 [--card-spacing:0]">
+        <Card className="rounded-3xl border-border p-6 sm:p-8 shadow-xs flex flex-col gap-6 [--card-spacing:0]">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <div className="h-8 w-8 rounded-xl bg-emerald-100/70 text-emerald-800 flex items-center justify-center">
@@ -347,104 +411,26 @@ export const AdminDashboardPage = () => {
               <h3 className="text-lg font-black text-foreground">Status učesnika</h3>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Agregatni SQL raspored: prijavljeni, aktivno na stazi i učesnici koji su stigli na cilj u Potočare.
+              Prijavljeni, aktivno na stazi i učesnici koji su stigli u Potočare.
             </p>
           </div>
 
-          <div className="space-y-4">
-            {/* Status 1: Registered */}
-            <div className="p-4 rounded-2xl bg-muted/40 border border-border/60 space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2 font-bold text-foreground">
-                  <span className="h-2 w-2 rounded-full bg-slate-400" />
-                  <span>Prijavljeni (registered)</span>
-                </div>
-                <div className="font-black text-sm">
-                  {registeredCount}{' '}
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    ({total > 0 ? Math.round((registeredCount / total) * 100) : 0}%)
-                  </span>
-                </div>
-              </div>
-              <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
-                <div
-                  className="bg-slate-400 h-2 rounded-full"
-                  style={{ width: `${total > 0 ? (registeredCount / total) * 100 : 0}%` }}
-                />
-              </div>
-              <div className="flex justify-between items-center pt-1 text-[11px] text-muted-foreground">
-                <span>Čekaju start pohoda</span>
-                <Link
-                  to="/admin/participants?status=registered"
-                  className="text-emerald-700 font-semibold hover:underline"
-                >
-                  Filtriraj
-                </Link>
-              </div>
-            </div>
-
-            {/* Status 2: Active */}
-            <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2 font-bold text-emerald-950">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Na ruti (active)</span>
-                </div>
-                <div className="font-black text-sm text-emerald-900">
-                  {activeCount}{' '}
-                  <span className="text-xs font-semibold text-emerald-700">
-                    ({total > 0 ? Math.round((activeCount / total) * 100) : 0}%)
-                  </span>
-                </div>
-              </div>
-              <div className="w-full bg-emerald-200/60 rounded-full h-2 overflow-hidden">
-                <div
-                  className="bg-emerald-600 h-2 rounded-full transition-all"
-                  style={{ width: `${total > 0 ? (activeCount / total) * 100 : 0}%` }}
-                />
-              </div>
-              <div className="flex justify-between items-center pt-1 text-[11px] text-emerald-800">
-                <span>Aktivno hodaju na etapi</span>
-                <Link
-                  to="/admin/participants?status=active"
-                  className="text-emerald-800 font-bold hover:underline"
-                >
-                  Filtriraj
-                </Link>
-              </div>
-            </div>
-
-            {/* Status 3: Finished */}
-            <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/80 space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2 font-bold text-amber-950">
-                  <span className="h-2 w-2 rounded-full bg-amber-500" />
-                  <span>Stigli na cilj (finished)</span>
-                </div>
-                <div className="font-black text-sm text-amber-900">
-                  {finishedCount}{' '}
-                  <span className="text-xs font-semibold text-amber-700">
-                    ({total > 0 ? Math.round((finishedCount / total) * 100) : 0}%)
-                  </span>
-                </div>
-              </div>
-              <div className="w-full bg-amber-200/60 rounded-full h-2 overflow-hidden">
-                <div
-                  className="bg-amber-600 h-2 rounded-full transition-all"
-                  style={{ width: `${total > 0 ? (finishedCount / total) * 100 : 0}%` }}
-                />
-              </div>
-              <div className="flex justify-between items-center pt-1 text-[11px] text-amber-800">
-                <span>Uspješno okončan marš</span>
-                <Link
-                  to="/admin/participants?status=finished"
-                  className="text-amber-800 font-bold hover:underline"
-                >
-                  Filtriraj
-                </Link>
-              </div>
-            </div>
-          </div>
+          <StackedBar
+            ariaLabel={`Status učesnika: ${registeredCount} prijavljenih, ${activeCount} na ruti, ${finishedCount} završilo`}
+            data={[
+              { key: 'registered', label: 'Prijavljeni', value: registeredCount, valueLabel: `${registeredCount} · ${pctOfTotal(registeredCount)}%`, colorClass: SERIES_CATEGORICAL[0] },
+              { key: 'active', label: 'Na ruti', value: activeCount, valueLabel: `${activeCount} · ${pctOfTotal(activeCount)}%`, colorClass: SERIES_CATEGORICAL[1] },
+              { key: 'finished', label: 'Stigli na cilj', value: finishedCount, valueLabel: `${finishedCount} · ${pctOfTotal(finishedCount)}%`, colorClass: SERIES_CATEGORICAL[2] },
+            ]}
+            legend={(d) => (
+              <Link
+                to={`/admin/participants?status=${d.key}`}
+                className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
+              >
+                Filtriraj
+              </Link>
+            )}
+          />
 
           <div className="p-4 rounded-2xl bg-muted/30 border border-border/50 text-xs text-muted-foreground flex items-center justify-between">
             <span className="font-medium">Ukupno zabilježenih učešća:</span>
@@ -553,31 +539,16 @@ export const AdminDashboardPage = () => {
 
             {/* TAB 2: PO DRŽAVAMA */}
             <TabsContent value="countries" className="mt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {(stats?.by_country || []).map((c, idx) => (
-                  <div
-                    key={`${c.country}-${idx}`}
-                    className="p-4 rounded-2xl bg-muted/40 border border-border/70 flex items-center justify-between"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm text-foreground">{getCountryName(c.country)}</span>
-                        {c.is_domestic ? (
-                          <Badge className="bg-emerald-100 text-emerald-800 text-[10px] font-semibold rounded-full px-2 py-0">
-                            BiH
-                          </Badge>
-                        ) : (
-                          <Badge className="bg-blue-100 text-blue-800 text-[10px] font-semibold rounded-full px-2 py-0">
-                            Strani
-                          </Badge>
-                        )}
-                      </div>
-                      <span className="text-xs text-muted-foreground">{c.percentage}% od ukupnog broja</span>
-                    </div>
-                    <div className="text-xl font-extrabold text-foreground">{c.count}</div>
-                  </div>
-                ))}
-              </div>
+              <HorizontalBarList
+                ariaLabel="Broj učesnika po državama"
+                emptyText="Još nema učesnika."
+                data={(stats?.by_country || []).map((c) => ({
+                  key: c.country,
+                  label: getCountryName(c.country),
+                  value: c.count,
+                  valueLabel: `${c.count} · ${c.percentage}%`,
+                }))}
+              />
             </TabsContent>
 
             {/* TAB 3: PO GRADOVIMA */}
@@ -604,7 +575,7 @@ export const AdminDashboardPage = () => {
 
           <div className="pt-2 border-t border-border/60 flex flex-wrap items-center justify-between text-xs text-muted-foreground gap-3">
             <span className="font-medium">
-              Podaci se automatski agregiraju iz tabele učesnika.
+              
             </span>
             <Button asChild variant="outline" size="sm" className="rounded-full text-xs font-semibold h-8 px-4">
               <Link to="/admin/participants">
@@ -629,7 +600,7 @@ export const AdminDashboardPage = () => {
                 <h3 className="text-lg font-black text-foreground">Struktura grupa i timova</h3>
               </div>
               <p className="text-xs text-muted-foreground">
-                Pregled formiranih timova sa pristupnim kodovima (`join_code`) i rasporedom članova.
+                Pregled formiranih timova sa pristupnim kodovima i rasporedom članova.
               </p>
             </div>
             <Button asChild variant="ghost" size="sm" className="rounded-full text-xs font-semibold text-emerald-800 hover:bg-emerald-50">
@@ -813,17 +784,48 @@ export const AdminDashboardPage = () => {
             </Button>
           </div>
 
-          <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 text-xs text-emerald-900 space-y-1">
-            <div className="font-bold flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-              <span>Sistem spreman</span>
-            </div>
-            <p className="text-[11px] text-emerald-800 leading-relaxed">
-              Svi agregatni SQL upiti se izvršavaju direktno nad PostgreSQL bazom uz indeksirano pretraživanje.
-            </p>
+          <div>
+            {/* <div className="font-bold flex items-center gap-1.5"> */}
+              {/* <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Sistem spreman</span> */}
+            {/* </div> */}
           </div>
         </Card>
       </div>
     </div>
   );
+};
+
+const AgeTile = ({ icon, title, person }: { icon: ReactNode; title: string; person: AgeExtremeParticipant | null }) => (
+  <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 space-y-1">
+    <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+      <span className="text-emerald-700 dark:text-emerald-300">{icon}</span>
+      {title}
+    </div>
+    {person ? (
+      <>
+        <div className="text-2xl font-extrabold tracking-tight text-foreground">
+          {person.age} {ageWord(person.age)}
+        </div>
+        <div className="text-xs text-muted-foreground">
+          <Link to={`/admin/participants?search=${encodeURIComponent(person.first_name + ' ' + person.last_name)}`} className="font-semibold text-foreground hover:underline">
+            {person.first_name} {person.last_name}
+          </Link>
+          , godište {person.birth_year}
+          {person.others_same_year > 0 && ` · još ${person.others_same_year} s istim godištem`}
+        </div>
+      </>
+    ) : (
+      <div className="text-sm text-muted-foreground">Nema podataka o godištu.</div>
+    )}
+  </div>
+);
+
+/** 1 godina, 2–4 godine, 5+ godina (21 godina, 22 godine, 25 godina...). */
+const ageWord = (n: number) => {
+  const lastTwo = n % 100;
+  const last = n % 10;
+  if (last === 1 && lastTwo !== 11) return 'godina';
+  if (last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14)) return 'godine';
+  return 'godina';
 };

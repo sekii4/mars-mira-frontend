@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, CalendarDays, CheckCircle2, Loader2, UserRoundCheck } from 'lucide-react';
-import { getParticipationStatus, registerForCurrentEvent, type MarchStatus, type ParticipationResponse } from '@/api/participation';
+import { getParticipationStatus, registerForCurrentEvent } from '@/api/participation';
 import { getApiErrorMessage } from '@/api/errors';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import type { MarchStatus, ParticipationResponse } from '@/types/participation';
 
 interface EventRegistrationCardProps {
   onRegistrationStatusChange?: (isRegistered: boolean) => void;

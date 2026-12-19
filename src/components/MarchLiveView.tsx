@@ -1,11 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Checkpoint, RoutePoint, Stage } from '@/api/route';
-import type { GroupMemberLocation } from '@/api/location';
-import type { CheckpointVisit } from '@/api/checkpoint';
-import { getMyGroup, type Group } from '@/api/groups';
-import type { GeoFix } from '@/hooks/useGeolocation';
-import { RouteMap, type RouteMapHandle } from '@/components/map/RouteMap';
-import { LAYER_LABEL, NEXT_LAYER, type MapLayer } from '@/components/map/mapLayers';
+import { getMyGroup } from '@/api/groups';
+import { RouteMap } from '@/components/map/RouteMap';
+import { LAYER_LABEL, NEXT_LAYER } from '@/components/map/mapLayers';
 import { cn } from '@/lib/utils';
 import {
   AlertCircle,
@@ -19,6 +15,12 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import type { Checkpoint, CheckpointVisit } from '@/types/checkpoint';
+import type { GeoFix } from '@/types/geo';
+import type { Group } from '@/types/group';
+import type { GroupMemberLocation } from '@/types/location';
+import type { MapLayer, RouteMapHandle } from '@/types/map';
+import type { RoutePoint, Stage } from '@/types/route';
 
 // Prikaz mape preko cijelog ekrana na mobitelu dok je marš u toku.
 

@@ -1,7 +1,5 @@
 import type L from 'leaflet';
-
-// Samo OpenStreetMap pločice: standardna mapa i OpenTopoMap (teren, napravljen od OSM podataka).
-export type MapLayer = 'osm' | 'topo';
+import type { MapLayer } from '@/types/map';
 
 export const TILE_LAYERS: Record<MapLayer, { url: string; options: L.TileLayerOptions }> = {
   osm: {

@@ -6,14 +6,9 @@ export const apiClient = axios.create({
     'Content-Type': 'application/json',
   },
   timeout: 10000,
-});
-
-apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem('mm_token');
-  if (token && config.headers) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
+  // Prijava se čuva u HttpOnly cookieju (mm_session) koji postavlja backend.
+  // withCredentials govori pregledniku da taj cookie šalje uz svaki zahtjev.
+  withCredentials: true,
 });
 
 apiClient.interceptors.response.use(

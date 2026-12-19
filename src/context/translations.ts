@@ -1,11 +1,4 @@
-export type Language = 'bs' | 'en';
-
-export interface Translations {
-  [key: string]: {
-    bs: string;
-    en: string;
-  };
-}
+import type { Translations } from '@/types/preferences';
 
 export const dictionary: Translations = {
   // Navigation

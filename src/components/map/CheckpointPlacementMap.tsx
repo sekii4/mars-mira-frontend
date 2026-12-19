@@ -1,16 +1,9 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import type { Checkpoint, CheckpointType, RoutePoint } from '@/api/route';
-
-export interface MapPosition {
-  lat: number;
-  long: number;
-}
-
-export interface MapFocus extends MapPosition {
-  zoom?: number;
-}
+import type { Checkpoint, CheckpointType } from '@/types/checkpoint';
+import type { MapFocus, MapPosition } from '@/types/map';
+import type { RoutePoint } from '@/types/route';
 
 interface CheckpointPlacementMapProps {
   points: RoutePoint[];

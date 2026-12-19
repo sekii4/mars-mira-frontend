@@ -1,21 +1,14 @@
 import { useEffect, useImperativeHandle, useRef, useState, useCallback, type Ref } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import type { Checkpoint, RoutePoint, Stage } from '@/api/route';
-import type { GroupMemberLocation } from '@/api/location';
-import type { CheckpointVisit } from '@/api/checkpoint';
-import type { LatLng } from '@/hooks/useGeolocation';
 import { Button } from '@/components/ui/button';
 import { Layers, RotateCcw } from 'lucide-react';
-import { LAYER_LABEL, NEXT_LAYER, TILE_LAYERS, type MapLayer } from './mapLayers';
-
-/** Metode koje roditelj može pozvati (npr. dugmad u prikazu preko cijelog ekrana). */
-export interface RouteMapHandle {
-  /** Centrira mapu na vlastitu lokaciju; vraća false ako lokacija još nije poznata. */
-  locate: () => boolean;
-  fitRoute: () => void;
-  focus: (lat: number, long: number, zoom?: number) => void;
-}
+import { LAYER_LABEL, NEXT_LAYER, TILE_LAYERS } from './mapLayers';
+import type { Checkpoint, CheckpointVisit } from '@/types/checkpoint';
+import type { LatLng } from '@/types/geo';
+import type { GroupMemberLocation } from '@/types/location';
+import type { MapLayer, RouteMapHandle } from '@/types/map';
+import type { RoutePoint, Stage } from '@/types/route';
 
 interface RouteMapProps {
   stages?: Stage[];

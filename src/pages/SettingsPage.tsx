@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { useTheme, type ThemeMode } from '@/context/ThemeContext';
-import { useLanguage, type Language } from '@/context/LanguageContext';
+import { useTheme } from '@/context/ThemeContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { updateParticipantSettings, updateProfile } from '@/api/participant';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CountrySelect } from '@/components/CountrySelect';
+import { BirthYearSelect, GenderSelect } from '@/components/DemographicSelects';
 import { ChangePasswordCard } from '@/components/ChangePasswordCard';
 import { getCountryName, toCountryCode } from '@/lib/countries';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -40,6 +41,8 @@ import {
   Loader2,
   UserRound,
 } from 'lucide-react';
+import type { Language, ThemeMode } from '@/types/preferences';
+import type { Gender } from '@/types/user';
 
 export const SettingsPage = () => {
   const { user, isAuthenticated, updateUser } = useAuth();
@@ -57,6 +60,8 @@ export const SettingsPage = () => {
   const [lastName, setLastName] = useState(user?.last_name ?? '');
   const [country, setCountry] = useState(() => toCountryCode(user?.country));
   const [city, setCity] = useState(user?.city ?? '');
+  const [gender, setGender] = useState<string>(user?.gender ?? '');
+  const [birthYear, setBirthYear] = useState(user?.birth_year ? String(user.birth_year) : '');
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [profileSuccess, setProfileSuccess] = useState('');
@@ -66,7 +71,9 @@ export const SettingsPage = () => {
     setLastName(user?.last_name ?? '');
     setCountry(toCountryCode(user?.country));
     setCity(user?.city ?? '');
-  }, [user?.first_name, user?.last_name, user?.country, user?.city]);
+    setGender(user?.gender ?? '');
+    setBirthYear(user?.birth_year ? String(user.birth_year) : '');
+  }, [user?.first_name, user?.last_name, user?.country, user?.city, user?.gender, user?.birth_year]);
 
   useEffect(() => {
     const requestedTab = searchParams.get('tab');
@@ -99,6 +106,8 @@ export const SettingsPage = () => {
         last_name: lastName.trim(),
         country,
         city: city.trim(),
+        ...(gender ? { gender: gender as Gender } : {}),
+        ...(birthYear ? { birth_year: Number(birthYear) } : {}),
       });
       updateUser(response.user);
       setProfileSuccess(response.message || (language === 'bs' ? 'Profil je uspješno ažuriran.' : 'Profile updated successfully.'));
@@ -280,6 +289,16 @@ export const SettingsPage = () => {
                     <div className="space-y-2">
                       <Label htmlFor="settings-city">{language === 'bs' ? 'Grad' : 'City'}</Label>
                       <Input id="settings-city" required maxLength={100} value={city} onChange={(e) => setCity(e.target.value)} className="h-12 rounded-xl px-4" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="settings-gender">{language === 'bs' ? 'Spol' : 'Gender'}</Label>
+                      <GenderSelect id="settings-gender" value={gender} onChange={setGender} language={language} className="h-12 px-4" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="settings-birth-year">{language === 'bs' ? 'Godište' : 'Year of birth'}</Label>
+                      <BirthYearSelect id="settings-birth-year" value={birthYear} onChange={setBirthYear} language={language} className="h-12 px-4" />
                     </div>
                   </div>
                   <Button type="submit" disabled={isSavingProfile} className="w-full h-12 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2">

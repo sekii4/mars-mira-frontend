@@ -1,38 +1,5 @@
 import apiClient from './client';
-
-export interface CheckpointVisit {
-  vid: number;
-  checkpoint_id: number;
-  reached_at: string;
-  name: string;
-  description?: string;
-  type?: string;
-  stage_day?: number;
-  order_index?: number;
-  lat?: number;
-  long?: number;
-}
-
-export interface ProgressSummary {
-  participationId: number | null;
-  totalCheckpoints: number;
-  visitedCheckpoints: number;
-  progressPercentage: number;
-  totalDistanceKm: number;
-  completedDistanceKm: number;
-  elapsedSeconds: number;
-  isStarted: boolean;
-  isFinished: boolean;
-  startAt: string | null;
-  finishAt: string | null;
-  visits: CheckpointVisit[];
-}
-
-export interface VisitResponse {
-  success: boolean;
-  message?: string;
-  visit: CheckpointVisit;
-}
+import type { CheckpointVisit, ProgressSummary, VisitResponse } from '@/types/checkpoint';
 
 export const getCheckpointVisits = async (): Promise<CheckpointVisit[]> => {
   const response = await apiClient.get<{ success: boolean; visits: CheckpointVisit[] }>(

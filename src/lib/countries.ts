@@ -2,6 +2,8 @@
 // da "BiH", "Bosna i Hercegovina" i "Bosnia" ne postanu tri različite države u statistici.
 // Nazivi se generišu iz Intl.DisplayNames, pa ne treba ručno održavati prevode.
 
+import type { CountryOption } from '@/types/country';
+
 export const DOMESTIC_COUNTRY_CODE = 'BA';
 
 const COUNTRY_CODES = [
@@ -43,11 +45,6 @@ const displayNames = pickDisplayNames();
 
 const nameForCode = (code: string): string =>
   FALLBACK_NAMES[code] ?? displayNames?.of(code) ?? code;
-
-export interface CountryOption {
-  code: string;
-  name: string;
-}
 
 // BiH je prva (najviše učesnika), ostale abecedno.
 export const COUNTRY_OPTIONS: CountryOption[] = (() => {
