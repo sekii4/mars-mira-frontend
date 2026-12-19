@@ -1,31 +1,12 @@
 // Pretraga mjesta po nazivu preko OpenStreetMap Nominatim servisa (besplatan, bez API ključa).
-// Namjerno koristi običan fetch, a ne apiClient, da se JWT token ne šalje trećoj strani.
+// Namjerno koristi običan fetch, a ne apiClient, da se prema trećoj strani ne šalju podaci naše prijave.
 // Pravila servisa: najviše 1 zahtjev u sekundi i bez automatskog dovršavanja dok se kuca,
 // zato se pretraga pokreće tek na Enter / klik na "Traži".
 //
 // Pretraga je ograničena na područje trase: Nominatim dobije pravougaonik oko trase,
 // a rezultati se dodatno filtriraju po udaljenosti od same linije trase.
 
-export interface PlaceResult {
-  name: string;
-  displayName: string;
-  lat: number;
-  long: number;
-  /** Udaljenost od najbliže tačke trase, u kilometrima. */
-  distanceKm: number;
-}
-
-export interface LatLong {
-  lat: number;
-  long: number;
-}
-
-interface NominatimItem {
-  lat: string;
-  lon: string;
-  name?: string;
-  display_name: string;
-}
+import type { LatLong, NominatimItem, PlaceResult } from '@/types/geo';
 
 /** Koliko daleko od linije trase mjesto smije biti da se prikaže. */
 // 4 km: centri naselja uz trasu (Kravica, Konjević Polje, Bratunac) su 3-3.5 km od linije trase,

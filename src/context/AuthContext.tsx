@@ -1,39 +1,36 @@
 import { useState, useEffect, type ReactNode } from 'react';
 import {
-  type UserProfile,
-  type LoginPayload,
-  type RegisterPayload,
   loginUser,
   registerUser,
+  logoutUser,
   getMe,
 } from '../api/auth';
 import { AuthContext } from './authContextDef';
+import type { LoginPayload, RegisterPayload } from '@/types/auth';
+import type { UserProfile } from '@/types/user';
+
+// Ranije se token čuvao u localStorage pod ovim ključem; sada je u HttpOnly cookieju.
+const LEGACY_TOKEN_KEY = 'mm_token';
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('mm_token'));
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
+    // Stari token iz localStorage više ne služi ničemu, pa ga brišemo.
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
+
+    // JavaScript ne vidi HttpOnly cookie, pa se sesija provjerava pitanjem backendu.
     const initAuth = async () => {
-      const storedToken = localStorage.getItem('mm_token');
-      if (storedToken) {
-        try {
-          const res = await getMe();
-          if (res.success && res.user) {
-            setUser(res.user);
-          } else {
-            localStorage.removeItem('mm_token');
-            setToken(null);
-            setUser(null);
-          }
-        } catch {
-          localStorage.removeItem('mm_token');
-          setToken(null);
-          setUser(null);
-        }
+      try {
+        const res = await getMe();
+        setUser(res.success && res.user ? res.user : null);
+      } catch {
+        // 401 znači da korisnik nije prijavljen (ili je sesija istekla)
+        setUser(null);
+      } finally {
+        setIsLoading(false);
       }
-      setIsLoading(false);
     };
 
     initAuth();
@@ -41,27 +38,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = async (data: LoginPayload): Promise<UserProfile> => {
     const res = await loginUser(data);
-    if (res.token && res.user) {
-      localStorage.setItem('mm_token', res.token);
-      setToken(res.token);
-      setUser(res.user);
-    }
+    if (res.user) setUser(res.user);
     return res.user;
   };
 
   const register = async (data: RegisterPayload): Promise<UserProfile> => {
     const res = await registerUser(data);
-    if (res.token && res.user) {
-      localStorage.setItem('mm_token', res.token);
-      setToken(res.token);
-      setUser(res.user);
-    }
+    if (res.user) setUser(res.user);
     return res.user;
   };
 
-  const logout = () => {
-    localStorage.removeItem('mm_token');
-    setToken(null);
+  const logout = async () => {
+    try {
+      await logoutUser();
+    } catch {
+      // I ako backend nije dostupan, korisnik se u aplikaciji odjavljuje.
+    }
     setUser(null);
   };
 
@@ -74,7 +66,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     <AuthContext.Provider
       value={{
         user,
-        token,
         isLoading,
         isAuthenticated: !!user,
         login,

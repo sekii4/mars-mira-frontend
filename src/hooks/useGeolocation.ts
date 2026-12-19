@@ -1,26 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { sendLocation } from '@/api/location';
+import type { GeoFix, LatLng, UseGeolocationResult } from '@/types/geo';
 
 const SEND_INTERVAL_MS = 15000; // koliko često se lokacija šalje na backend
-
-export interface LatLng {
-  latitude: number;
-  longitude: number;
-}
-
-/** GPS očitanje s dodatnim podacima za prikaz tokom marša. null kad uređaj ne daje vrijednost. */
-export interface GeoFix extends LatLng {
-  altitude: number | null; // metri
-  speed: number | null; // m/s
-  accuracy: number; // metri
-  timestamp: number;
-}
-
-interface UseGeolocationResult {
-  position: GeoFix | null;
-  error: string | null;
-  isSupported: boolean;
-}
 
 // Dok je `enabled` true: prati GPS poziciju uređaja (za prikaz na mapi odmah)
 // i periodično je šalje na backend (POST /location), sporije nego što se mapa osvježava.

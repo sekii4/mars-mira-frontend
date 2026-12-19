@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { listGroups, getGroupDetail, type AdminGroup, type AdminGroupDetail } from '@/api/admin';
-import type { MarchStatus } from '@/api/participation';
+import { listGroups, getGroupDetail } from '@/api/admin';
 import { getApiErrorMessage } from '@/api/errors';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -15,6 +14,8 @@ import {
 } from '@/components/ui/dialog';
 import { ArrowLeft, Loader2, AlertCircle, Users, KeyRound, Crown } from 'lucide-react';
 import { getCountryName } from '@/lib/countries';
+import type { AdminGroup, AdminGroupDetail } from '@/types/adminGroup';
+import type { MarchStatus } from '@/types/participation';
 
 const STATUS_LABEL: Record<MarchStatus, string> = {
   registered: 'Registrovan',

@@ -1,21 +1,8 @@
 import apiClient from './client';
-import type { Checkpoint, CheckpointType } from './route';
+import type { CheckpointPayload, CheckpointResponse } from '@/types/checkpoint';
 
 // Ruta (etape i tačke) je fiksna i ne uređuje se kroz aplikaciju.
 // Admin upravlja samo punktovima; etapa i redoslijed se određuju na backendu iz pozicije na ruti.
-
-export interface CheckpointPayload {
-  name: string;
-  description: string;
-  type: CheckpointType;
-  lat: number;
-  long: number;
-}
-
-interface CheckpointResponse {
-  success: boolean;
-  checkpoint: Checkpoint;
-}
 
 export const createCheckpoint = async (data: CheckpointPayload): Promise<CheckpointResponse> => {
   const response = await apiClient.post<CheckpointResponse>('/admin/checkpoints', data);

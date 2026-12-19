@@ -6,10 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
 import { MarsMiraLogo } from '@/components/MarsMiraLogo';
 import { CountrySelect } from '@/components/CountrySelect';
 import { PasswordInput } from '@/components/PasswordInput';
+import { BirthYearSelect, GenderSelect } from '@/components/DemographicSelects';
 import {
   Dialog,
   DialogContent,
@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/dialog';
 import { MIN_PASSWORD_LENGTH } from '@/lib/password';
 import { AlertCircle, CheckCircle2, Circle, Loader2 } from 'lucide-react';
+import type { Gender } from '@/types/user';
 
 export const AuthPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -54,6 +55,8 @@ export const AuthPage = () => {
   // Bez unaprijed odabrane države: strani učesnik inače lako preskoči promjenu.
   const [regCountry, setRegCountry] = useState('');
   const [regCity, setRegCity] = useState('');
+  const [regGender, setRegGender] = useState('');
+  const [regBirthYear, setRegBirthYear] = useState('');
 
   // UI state
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -105,7 +108,9 @@ export const AuthPage = () => {
       !regPassword ||
       !regConfirmPassword ||
       !regCountry ||
-      !regCity.trim()
+      !regCity.trim() ||
+      !regGender ||
+      !regBirthYear
     ) {
       setErrorMessage('Molimo popunite sva obavezna polja.');
       return;
@@ -130,6 +135,8 @@ export const AuthPage = () => {
         password: regPassword,
         country: regCountry,
         city: regCity.trim(),
+        gender: regGender as Gender,
+        birth_year: Number(regBirthYear),
       });
       navigate('/dashboard');
     } catch (err: unknown) {
@@ -329,6 +336,21 @@ export const AuthPage = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
+                    <Label htmlFor="reg-gender" className="text-xs sm:text-sm font-semibold text-foreground/90 block">
+                      Spol *
+                    </Label>
+                    <GenderSelect id="reg-gender" required value={regGender} onChange={setRegGender} className="h-10" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="reg-birth-year" className="text-xs sm:text-sm font-semibold text-foreground/90 block">
+                      Godište *
+                    </Label>
+                    <BirthYearSelect id="reg-birth-year" required value={regBirthYear} onChange={setRegBirthYear} className="h-10" />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
                     <Label htmlFor="reg-password" className="text-xs sm:text-sm font-semibold text-foreground/90 block">
                       Lozinka *
                     </Label>
@@ -400,7 +422,7 @@ export const AuthPage = () => {
                   onClick={() => switchTab('register')}
                   className="font-bold text-emerald-600 hover:text-emerald-700 cursor-pointer underline underline-offset-4 ml-1"
                 >
-                  Registrujte se besplatno
+                  Registrujte se
                 </button>
               </>
             ) : (

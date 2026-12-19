@@ -4,11 +4,8 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
   getAdminLiveLocations,
-  type AdminLiveParticipant,
-  type AdminLiveLocationsResponse,
-  type ParticipantFreshness,
 } from '@/api/admin';
-import { getRoute, type Checkpoint, type RoutePoint } from '@/api/route';
+import { getRoute } from '@/api/route';
 import { getApiErrorMessage } from '@/api/errors';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -32,7 +29,11 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { getCountryName } from '@/lib/countries';
-import { LAYER_LABEL, NEXT_LAYER, TILE_LAYERS, type MapLayer } from '@/components/map/mapLayers';
+import { LAYER_LABEL, NEXT_LAYER, TILE_LAYERS } from '@/components/map/mapLayers';
+import type { Checkpoint } from '@/types/checkpoint';
+import type { AdminLiveLocationsResponse, AdminLiveParticipant, ParticipantFreshness } from '@/types/liveLocation';
+import type { MapLayer } from '@/types/map';
+import type { RoutePoint } from '@/types/route';
 
 const STAGE_COLORS: Record<number, string> = {
   1: '#10B981', // Emerald 500 (Dan 1)

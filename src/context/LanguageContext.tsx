@@ -1,13 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { dictionary, type Language } from './translations';
+import { dictionary } from './translations';
+import type { Language, LanguageContextType } from '@/types/preferences';
 export type { Language };
-
-
-interface LanguageContextType {
-  language: Language;
-  setLanguage: (lang: Language) => void;
-  t: (key: string, fallback?: string) => string;
-}
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 

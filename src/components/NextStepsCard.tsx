@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
 import { CheckCircle2, ChevronRight } from 'lucide-react';
-import type { MarchStatus } from '@/api/participation';
-import type { GroupChoice } from '@/components/GroupCard';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import type { GroupChoice } from '@/types/group';
+import type { MarchStatus } from '@/types/participation';
 
 interface NextStepsCardProps {
   isEventRegistered: boolean | null;

@@ -1,12 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-
-export type ThemeMode = 'light' | 'dark' | 'system';
-
-interface ThemeContextType {
-  theme: ThemeMode;
-  resolvedTheme: 'light' | 'dark';
-  setTheme: (theme: ThemeMode) => void;
-}
+import type { ThemeContextType, ThemeMode } from '@/types/preferences';
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 

@@ -3,9 +3,8 @@ import {
   getParticipationStatus,
   startMarch,
   finishMarch,
-  type MarchStatus,
 } from '@/api/participation';
-import { useGeolocation, type GeoFix } from '@/hooks/useGeolocation';
+import { useGeolocation } from '@/hooks/useGeolocation';
 import { getApiErrorMessage } from '@/api/errors';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -20,6 +19,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Play, Square, Loader2, AlertCircle, Navigation, ShieldCheck, Users, Settings } from 'lucide-react';
+import type { GeoFix } from '@/types/geo';
+import type { MarchStatus } from '@/types/participation';
 
 interface StartFinishButtonProps {
   // Roditelj (RouteMapPage) ovim prati status i vlastitu GPS poziciju, da ih proslijedi na mapu.

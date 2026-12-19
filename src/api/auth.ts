@@ -1,43 +1,5 @@
 import apiClient from './client';
-
-export interface UserProfile {
-  uid: number;
-  first_name: string;
-  last_name: string;
-  email: string;
-  role: 'participant' | 'admin';
-  country?: string;
-  city?: string;
-  location_sharing?: boolean;
-  theme?: 'light' | 'dark' | 'system';
-  language?: 'bs' | 'en';
-}
-
-export interface RegisterPayload {
-  first_name: string;
-  last_name: string;
-  email: string;
-  password: string;
-  country: string;
-  city: string;
-}
-
-export interface LoginPayload {
-  email: string;
-  password: string;
-}
-
-export interface AuthResponse {
-  success: boolean;
-  message: string;
-  token: string;
-  user: UserProfile;
-}
-
-export interface MeResponse {
-  success: boolean;
-  user: UserProfile;
-}
+import type { AuthResponse, LoginPayload, MeResponse, RegisterPayload } from '@/types/auth';
 
 export const registerUser = async (data: RegisterPayload): Promise<AuthResponse> => {
   const response = await apiClient.post<AuthResponse>('/auth/register', data);
@@ -47,6 +9,11 @@ export const registerUser = async (data: RegisterPayload): Promise<AuthResponse>
 export const loginUser = async (data: LoginPayload): Promise<AuthResponse> => {
   const response = await apiClient.post<AuthResponse>('/auth/login', data);
   return response.data;
+};
+
+/** Backend briše sesijski cookie. */
+export const logoutUser = async (): Promise<void> => {
+  await apiClient.post('/auth/logout');
 };
 
 export const getMe = async (): Promise<MeResponse> => {

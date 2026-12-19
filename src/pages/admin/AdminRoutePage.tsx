@@ -1,20 +1,22 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { getRoute, type Stage, type Checkpoint, type RoutePoint, type CheckpointType } from '@/api/route';
+import { getRoute } from '@/api/route';
 import { createCheckpoint, updateCheckpoint, deleteCheckpoint } from '@/api/adminRoute';
-import { searchPlacesAlongRoute, MAX_DISTANCE_FROM_ROUTE_KM, type PlaceResult } from '@/api/geocode';
+import { searchPlacesAlongRoute, MAX_DISTANCE_FROM_ROUTE_KM } from '@/api/geocode';
 import { getApiErrorMessage } from '@/api/errors';
 import {
   CheckpointPlacementMap,
   CHECKPOINT_VISUAL,
-  type MapFocus,
-  type MapPosition,
 } from '@/components/map/CheckpointPlacementMap';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ArrowLeft, Search, Loader2, AlertCircle, MapPin, Trash2, X, MousePointerClick } from 'lucide-react';
+import type { Checkpoint, CheckpointType } from '@/types/checkpoint';
+import type { PlaceResult } from '@/types/geo';
+import type { MapFocus, MapPosition } from '@/types/map';
+import type { RoutePoint, Stage } from '@/types/route';
 
 const CHECKPOINT_TYPES: CheckpointType[] = ['checkpoint', 'start', 'camp', 'aid', 'water', 'finish'];
 

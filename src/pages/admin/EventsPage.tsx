@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, CalendarDays, Loader2, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
-import { listEvents, createEvent, updateEvent, deleteEvent, type AdminEvent, type EventInput } from '@/api/events';
+import { listEvents, createEvent, updateEvent, deleteEvent } from '@/api/events';
 import { getApiErrorMessage } from '@/api/errors';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import type { AdminEvent, EventInput } from '@/types/event';
 
 const emptyForm: EventInput = { name: '', description: '', start_date: '', end_date: '' };
 const inputDate = (value: string | null) => value?.slice(0, 10) || '';

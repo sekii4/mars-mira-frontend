@@ -3,8 +3,9 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthPage } from './AuthPage';
-import { AuthContext, type AuthContextType } from '@/context/authContextDef';
-import type { UserProfile } from '@/api/auth';
+import { AuthContext } from '@/context/authContextDef';
+import type { AuthContextType } from '@/types/auth';
+import type { UserProfile } from '@/types/user';
 
 const participant: UserProfile = {
   uid: 1,
@@ -17,7 +18,6 @@ const participant: UserProfile = {
 const renderAuthPage = (tab: 'login' | 'register' = 'login', overrides: Partial<AuthContextType> = {}) => {
   const auth: AuthContextType = {
     user: null,
-    token: null,
     isLoading: false,
     isAuthenticated: false,
     login: vi.fn().mockResolvedValue(participant),
@@ -49,7 +49,7 @@ const submitForm = (field: HTMLElement) => {
 
 const fillRegistration = async (
   user: ReturnType<typeof userEvent.setup>,
-  values: Partial<Record<'first' | 'last' | 'email' | 'country' | 'city' | 'password' | 'confirm', string>> = {}
+  values: Partial<Record<'first' | 'last' | 'email' | 'country' | 'city' | 'gender' | 'birthYear' | 'password' | 'confirm', string>> = {}
 ) => {
   const v = {
     first: 'Amra',
@@ -57,6 +57,8 @@ const fillRegistration = async (
     email: 'amra@example.test',
     country: 'BA',
     city: 'Tuzla',
+    gender: 'female',
+    birthYear: '1990',
     password: 'sigurna123',
     confirm: 'sigurna123',
     ...values,
@@ -66,6 +68,8 @@ const fillRegistration = async (
   if (v.email) await user.type(screen.getByLabelText('Email adresa *'), v.email);
   if (v.country) await user.selectOptions(screen.getByLabelText('Država *'), v.country);
   if (v.city) await user.type(screen.getByLabelText('Grad *'), v.city);
+  if (v.gender) await user.selectOptions(screen.getByLabelText('Spol *'), v.gender);
+  if (v.birthYear) await user.selectOptions(screen.getByLabelText('Godište *'), v.birthYear);
   if (v.password) await user.type(screen.getByLabelText('Lozinka *'), v.password);
   if (v.confirm) await user.type(screen.getByLabelText('Potvrda lozinke *'), v.confirm);
 };
@@ -264,6 +268,8 @@ describe('Registracija', () => {
       password: 'sigurna123',
       country: 'BA',
       city: 'Tuzla',
+      gender: 'female',
+      birth_year: 1990,
     });
     expect(await screen.findByText('Stranica: dashboard')).toBeInTheDocument();
   });
@@ -281,6 +287,49 @@ describe('Registracija', () => {
     expect(screen.getByLabelText('Država *')).toHaveValue('');
   });
 
+  it('spol i godište nisu unaprijed odabrani', () => {
+    renderAuthPage('register');
+    expect(screen.getByLabelText('Spol *')).toHaveValue('');
+    expect(screen.getByLabelText('Godište *')).toHaveValue('');
+  });
+
+  it('spol nudi tačno četiri opcije', () => {
+    renderAuthPage('register');
+    const options = within(screen.getByLabelText('Spol *'))
+      .getAllByRole('option')
+      .filter((o) => !(o as HTMLOptionElement).disabled)
+      .map((o) => o.textContent);
+    expect(options).toEqual(['Muško', 'Žensko', 'Ostalo', 'Ne želim navesti']);
+  });
+
+  it.each([
+    ['male', 'Muško'],
+    ['other', 'Ostalo'],
+    ['prefer_not_to_say', 'Ne želim navesti'],
+  ])('šalje odabrani spol (%s)', async (code) => {
+    const { user, auth } = renderAuthPage('register');
+    await fillRegistration(user, { gender: code });
+    await user.click(screen.getByRole('button', { name: 'Kreiraj račun i nastavi' }));
+
+    expect(auth.register).toHaveBeenCalledWith(expect.objectContaining({ gender: code }));
+  });
+
+  it('godište se šalje kao broj, a ponuđena su od tekuće godine do 110 godina unazad', async () => {
+    const thisYear = new Date().getFullYear();
+    const { user, auth } = renderAuthPage('register');
+    const years = within(screen.getByLabelText('Godište *'))
+      .getAllByRole('option')
+      .filter((o) => !(o as HTMLOptionElement).disabled)
+      .map((o) => Number((o as HTMLOptionElement).value));
+    expect(years[0]).toBe(thisYear);
+    expect(years.at(-1)).toBe(thisYear - 110);
+    expect(years).toHaveLength(111);
+
+    await fillRegistration(user, { birthYear: '1948' });
+    await user.click(screen.getByRole('button', { name: 'Kreiraj račun i nastavi' }));
+    expect(auth.register).toHaveBeenCalledWith(expect.objectContaining({ birth_year: 1948 }));
+  });
+
   it.each([
     ['ime', { first: '' }],
     ['prezime', { last: '' }],
@@ -291,6 +340,8 @@ describe('Registracija', () => {
     ['potvrda lozinke', { confirm: '' }],
     ['ime od samih razmaka', { first: '   ' }],
     ['grad od samih razmaka', { city: '   ' }],
+    ['spol', { gender: '' }],
+    ['godište', { birthYear: '' }],
   ])('bez polja "%s": greška i nema slanja', async (_name, values) => {
     const { user, auth } = renderAuthPage('register');
     await fillRegistration(user, values);

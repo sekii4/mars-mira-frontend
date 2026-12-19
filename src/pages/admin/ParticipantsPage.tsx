@@ -5,11 +5,7 @@ import {
   getParticipantDetail,
   resetParticipantPassword,
   listGroups,
-  type AdminParticipant,
-  type AdminParticipantDetail,
-  type AdminGroup,
 } from '@/api/admin';
-import type { MarchStatus } from '@/api/participation';
 import { getApiErrorMessage } from '@/api/errors';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -24,7 +20,11 @@ import {
 } from '@/components/ui/dialog';
 import { ArrowLeft, Search, Loader2, AlertCircle, Users, X, KeyRound, Copy, Check } from 'lucide-react';
 import { getCountryName } from '@/lib/countries';
+import { getGenderLabel } from '@/lib/demographics';
 import { CountrySelect } from '@/components/CountrySelect';
+import type { AdminGroup } from '@/types/adminGroup';
+import type { AdminParticipant, AdminParticipantDetail } from '@/types/adminParticipant';
+import type { MarchStatus } from '@/types/participation';
 
 const STATUS_LABEL: Record<MarchStatus, string> = {
   registered: 'Registrovan',
@@ -74,7 +74,8 @@ export const ParticipantsPage = () => {
 
   const [countryInput, setCountryInput] = useState('');
   const [cityInput, setCityInput] = useState('');
-  const [searchInput, setSearchInput] = useState('');
+  // ?search= dolazi npr. s admin statistike (klik na najstarijeg/najmlađeg učesnika)
+  const [searchInput, setSearchInput] = useState(() => searchParams.get('search') ?? '');
   const [statusFilter, setStatusFilter] = useState<MarchStatus | ''>(initialStatus);
   const [groupFilter, setGroupFilter] = useState<string>('');
   const [domesticFilter, setDomesticFilter] = useState<'all' | 'domestic' | 'foreign'>(initialDomestic);
@@ -383,6 +384,8 @@ export const ParticipantsPage = () => {
                 ['Porijeklo', detail.is_domestic ? 'Domaći učesnik (BiH)' : 'Strani državljanin'],
                 ['Država', getCountryName(detail.country)],
                 ['Grad', detail.city],
+                ['Spol', getGenderLabel(detail.gender)],
+                ['Godište', detail.birth_year ? String(detail.birth_year) : 'Nije navedeno'],
                 ['Grupa', detail.group_name || '—'],
                 ['Kod grupe', detail.join_code || '—'],
                 ['Jezik', detail.language],

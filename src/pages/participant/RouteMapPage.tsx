@@ -1,16 +1,13 @@
 import { useEffect, useState, useCallback } from 'react';
-import { getRoute, type Checkpoint, type RoutePoint, type Stage } from '@/api/route';
-import { getGroupLocations, type GroupMemberLocation } from '@/api/location';
+import { getRoute } from '@/api/route';
+import { getGroupLocations } from '@/api/location';
 import {
   getCheckpointVisits,
   getProgressSummary,
   recordManualCheckpointVisit,
-  type CheckpointVisit,
-  type ProgressSummary,
 } from '@/api/checkpoint';
-import { finishMarch, type MarchStatus } from '@/api/participation';
+import { finishMarch } from '@/api/participation';
 import { getApiErrorMessage } from '@/api/errors';
-import type { GeoFix } from '@/hooks/useGeolocation';
 import { useTrackDistance } from '@/hooks/useTrackDistance';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { MarchLiveView } from '@/components/MarchLiveView';
@@ -36,6 +33,11 @@ import {
   Check,
   Sparkles,
 } from 'lucide-react';
+import type { Checkpoint, CheckpointVisit, ProgressSummary } from '@/types/checkpoint';
+import type { GeoFix } from '@/types/geo';
+import type { GroupMemberLocation } from '@/types/location';
+import type { MarchStatus } from '@/types/participation';
+import type { RoutePoint, Stage } from '@/types/route';
 
 const formatElapsed = (seconds?: number) => {
   if (!seconds || seconds <= 0) return '0 min';

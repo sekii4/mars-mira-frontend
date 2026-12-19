@@ -1,30 +1,5 @@
 import apiClient from './client';
-import type { UserProfile } from './auth';
-
-export interface UpdateProfilePayload {
-  first_name: string;
-  last_name: string;
-  country: string;
-  city: string;
-}
-
-export interface UpdateProfileResponse {
-  success: boolean;
-  message: string;
-  user: UserProfile;
-}
-
-export interface ParticipantSettings {
-  location_sharing: boolean;
-  theme: 'light' | 'dark' | 'system';
-  language: 'bs' | 'en';
-}
-
-export interface SettingsResponse {
-  success: boolean;
-  message?: string;
-  settings: ParticipantSettings;
-}
+import type { ChangePasswordPayload, ParticipantSettings, SettingsResponse, UpdateProfilePayload, UpdateProfileResponse } from '@/types/participant';
 
 export const updateProfile = async (data: UpdateProfilePayload): Promise<UpdateProfileResponse> => {
   const response = await apiClient.patch<UpdateProfileResponse>('/participant/profile', data);
@@ -42,10 +17,6 @@ export const updateParticipantSettings = async (
   const response = await apiClient.patch<SettingsResponse>('/participant/settings', data);
   return response.data;
 };
-export interface ChangePasswordPayload {
-  current_password: string;
-  new_password: string;
-}
 
 export const changePassword = async (
   data: ChangePasswordPayload

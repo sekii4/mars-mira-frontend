@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { GeoFix } from '@/hooks/useGeolocation';
+import type { GeoFix } from '@/types/geo';
 
 // Pređena distanca iz GPS očitanja tokom marša.
 // Čuva se u localStorage po vremenu starta, da se ne izgubi pri osvježavanju stranice.

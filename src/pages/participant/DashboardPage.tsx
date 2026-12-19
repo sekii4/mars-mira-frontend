@@ -4,16 +4,17 @@ import { useAuth } from '@/hooks/useAuth';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { GroupCard, type GroupChoice } from '@/components/GroupCard';
+import { GroupCard } from '@/components/GroupCard';
 import { NextStepsCard } from '@/components/NextStepsCard';
-import type { MarchStatus } from '@/api/participation';
 import { MarsMiraLogo } from '@/components/MarsMiraLogo';
 import { EventRegistrationCard } from '@/components/EventRegistrationCard';
-import { MapPin, Route, ShieldCheck, LogOut, Pencil } from 'lucide-react';
+import { MapPin, Route, ShieldCheck, Pencil } from 'lucide-react';
 import { getCountryName } from '@/lib/countries';
+import type { GroupChoice } from '@/types/group';
+import type { MarchStatus } from '@/types/participation';
 
 export const DashboardPage = () => {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const [isEventRegistered, setIsEventRegistered] = useState<boolean | null>(null);
   const [groupChoice, setGroupChoice] = useState<GroupChoice | null>(null);
   const [marchStatus, setMarchStatus] = useState<MarchStatus | null>(null);
